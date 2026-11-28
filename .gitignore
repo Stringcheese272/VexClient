@@ -1,0 +1,11 @@
+# Gradle and build output
+.gradle/
+build/
+*.log
+# Local game test runs (worlds, settings, logs)
+run/
+# IDE files
+.idea/
+*.iml
+.vscode/
+out/
