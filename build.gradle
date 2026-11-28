@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.17.21'
 }
 
-version = '0.6+1.21.11'
+version = '0.7+1.21.11'
 group = 'org.vexclient'
 
 base { archivesName = 'vexclient' }
