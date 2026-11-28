@@ -66,6 +66,7 @@ public final class CombatTracker {
 
    /** The local player attacked an entity. */
    public static void onAttack(Entity target) {
+      org.vexclient.impl.features.ragdoll.Ragdolls.noteAttack(target);
       Minecraft mc = Minecraft.getInstance();
       LocalPlayer player = mc.player;
       if (player == null || !(target instanceof LivingEntity)) {
