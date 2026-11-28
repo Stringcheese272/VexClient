@@ -62,10 +62,13 @@ public class PvpVisualsMod extends Mod {
       return enabled.value && lowFire.value ? fireHeight.value : 0.0F;
    }
 
-   /** Fire blocks are lowered by VexClient's built-in "Low Fire" pack, which Low fire switches on and off. */
+   /**
+    * Fire blocks are lowered by VexClient's built-in "Low Fire" pack, which Low fire switches on and
+    * off. It's hidden from the Resource Packs screen so it can only be changed here.
+    */
    private static final Identifier LOW_FIRE_PACK = Identifier.fromNamespaceAndPath("vexclient", "lowfire");
-   /** Whether the pack was last set to on (null until first checked). */
-   private static Boolean groundFireApplied;
+   private static String lowFirePackId;
+   private static int checkTicks;
 
    /** Registers the Low Fire pack. Call once while the mod loads, before resources load. */
    public static void registerLowFirePack() {
@@ -73,25 +76,42 @@ public class PvpVisualsMod extends Mod {
          ResourceManagerHelper.registerBuiltinResourcePack(LOW_FIRE_PACK, mod, Component.literal("VexClient Low Fire"), ResourcePackActivationType.NORMAL));
    }
 
-   /**
-    * Runs every tick: when PvP Visuals or Low fire is switched, turns the Low Fire pack on or off to
-    * match and reloads resources (block shapes only change on a reload).
-    */
-   public static void update() {
-      boolean wanted = enabled.value && lowFire.value;
-      if (groundFireApplied != null && groundFireApplied == wanted) {
-         return;
-      }
-      groundFireApplied = wanted;
-      Minecraft mc = Minecraft.getInstance();
-      PackRepository packs = mc.getResourcePackRepository();
-      String id = null;
-      for (String available : packs.getAvailableIds()) {
-         if (available.contains(LOW_FIRE_PACK.getPath())) {
-            id = available;
-            break;
+   /** The Low Fire pack's id in the pack list, or null if it isn't there. */
+   public static String lowFirePackId() {
+      if (lowFirePackId == null) {
+         for (String available : Minecraft.getInstance().getResourcePackRepository().getAvailableIds()) {
+            if (available.contains(LOW_FIRE_PACK.getNamespace()) && available.contains(LOW_FIRE_PACK.getPath())) {
+               lowFirePackId = available;
+               break;
+            }
          }
       }
+      return lowFirePackId;
+   }
+
+   public static boolean isLowFirePack(String id) {
+      return id != null && id.equals(lowFirePackId());
+   }
+
+   /** Whether the Low Fire pack should be on. */
+   public static boolean lowFirePackWanted() {
+      return enabled.value && lowFire.value;
+   }
+
+   /**
+    * Runs every tick: about once a second makes sure the Low Fire pack is on exactly when PvP
+    * Visuals and Low fire are, and reloads resources if it had to change it (block shapes only
+    * change on a reload).
+    */
+   public static void update() {
+      if (checkTicks-- > 0) {
+         return;
+      }
+      checkTicks = 20;
+      Minecraft mc = Minecraft.getInstance();
+      String id = lowFirePackId();
+      PackRepository packs = mc.getResourcePackRepository();
+      boolean wanted = lowFirePackWanted();
       if (id == null || packs.getSelectedIds().contains(id) == wanted) {
          return;
       }
