@@ -1,0 +1,111 @@
+package org.vexclient.impl.compat;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.BossHealthOverlay;
+import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.client.gui.screens.Overlay;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.Panorama;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.TeamColor;
+import org.jetbrains.annotations.Nullable;
+
+/** The Minecraft calls that differ between versions. This copy is for Minecraft 26.2. */
+public final class McCompat {
+   private McCompat() {
+   }
+
+   private static Minecraft mc() {
+      return Minecraft.getInstance();
+   }
+
+   public static @Nullable Screen screen() {
+      return mc().gui.screen();
+   }
+
+   public static void setScreen(@Nullable Screen screen) {
+      mc().gui.setScreen(screen);
+   }
+
+   public static void setOverlay(@Nullable Overlay overlay) {
+      mc().gui.setOverlay(overlay);
+   }
+
+   public static ToastManager toastManager() {
+      return mc().gui.toastManager();
+   }
+
+   public static @Nullable BossHealthOverlay bossOverlay() {
+      return mc().gui == null ? null : mc().gui.hud.getBossOverlay();
+   }
+
+   /** Rebuilds every loaded chunk (like F3+A). */
+   public static void rebuildChunks() {
+      if (mc().levelExtractor != null && mc().level != null) {
+         mc().levelExtractor.allChanged();
+      }
+   }
+
+   /** Asks Minecraft to re-check which debug renderers (hitboxes etc.) are on. */
+   public static void refreshDebugRenderers() {
+      if (mc().levelExtractor != null && mc().levelExtractor.debugRenderer != null) {
+         mc().levelExtractor.debugRenderer.refreshRendererList();
+      }
+   }
+
+   /** The sidebar slot for a team's colour, or null if the team has none. */
+   public static @Nullable DisplaySlot teamSidebarSlot(PlayerTeam team) {
+      return team.getColor().map(TeamColor::displaySlot).orElse(null);
+   }
+
+   public static Identifier mobEffectSprite(Holder<MobEffect> effect) {
+      return net.minecraft.client.gui.Hud.getMobEffectSprite(effect);
+   }
+
+   /** Whether the HUD is hidden (F1). */
+   public static boolean hudHidden() {
+      return mc().gui.hud.isHidden();
+   }
+
+   public static net.minecraft.client.Camera camera() {
+      return mc().gameRenderer.mainCamera();
+   }
+
+   public static RenderTarget mainRenderTarget() {
+      return mc().gameRenderer.mainRenderTarget();
+   }
+
+   public static TextureTarget newTextureTarget(String name, int width, int height) {
+      return new TextureTarget(name, width, height, false, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
+   }
+
+   public static RenderPipeline.Builder withSampler(RenderPipeline.Builder builder, String sampler) {
+      return builder.withBindGroupLayout(com.mojang.blaze3d.pipeline.BindGroupLayout.builder().withSampler(sampler).build());
+   }
+
+   public static void extractPanorama(Panorama panorama, GuiGraphicsExtractor graphics, int width, int height) {
+      panorama.extractRenderState(graphics, width, height);
+   }
+
+   /** The Skys cube pipeline: vanilla panorama setup, our far-plane vertex shader, depth-tested, no depth writes. */
+   public static RenderPipeline skyPipeline(Identifier location, Identifier vertexShader) {
+      return RenderPipeline.builder()
+         .withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.MATRICES_PROJECTION)
+         .withLocation(location)
+         .withVertexShader(vertexShader)
+         .withFragmentShader(Identifier.withDefaultNamespace("core/panorama"))
+         .withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER0)
+         .withVertexBinding(0, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION)
+         .withPrimitiveTopology(com.mojang.blaze3d.PrimitiveTopology.QUADS)
+         .withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL, false))
+         .build();
+   }
+}
