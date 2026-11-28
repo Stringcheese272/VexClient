@@ -37,7 +37,7 @@ cd VexClient
 
 The jar is written to `build/26.2/libs/vexclient-0.6+26.2.jar`.
 
-This branch is set to build 26.2 (`mc=` in `gradle.properties`). The 26.x versions share one codebase: `versions/<mc>/` holds the few files that differ, and `./gradlew build -Pmc=26.1` builds another version.
+This branch is set to build 26.2 (`mc=` in `gradle.properties`). The 26.x versions share one codebase: `versions/<mc>/` holds the few files that differ, and `./gradlew build -Pmc=<version>` builds any of them (e.g. `-Pmc=26.3`).
 
 ## What's inside
 
