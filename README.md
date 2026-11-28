@@ -35,7 +35,7 @@ cd VexClient
 ./gradlew build
 ```
 
-The jar is written to `build/libs/vexclient-0.6+1.21.11.jar`.
+The jar is written to `build/libs/vexclient-0.7+1.21.11.jar`.
 
 ## What's inside
 
