@@ -1,0 +1,51 @@
+package org.vexclient.core;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import org.vexclient.client.ServiceClient;
+import org.vexclient.common.provider.Providers;
+import org.vexclient.config.Config;
+import org.vexclient.config.ConfigManager;
+import org.vexclient.impl.provider.FeatureProviderFabric;
+import org.vexclient.impl.provider.GLFWProviderImpl;
+import org.vexclient.impl.provider.RefConstructorImpl;
+import org.vexclient.impl.provider.VexProviderImpl;
+import org.vexclient.impl.ui.VexScreenFabric;
+import org.vexclient.mod.Mod;
+import org.vexclient.mod.ModManager;
+import org.vexclient.core.event.KeyInputHandler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class VexClient implements ModInitializer {
+   public static final String MOD_ID = "vexclient";
+   public static final Logger LOGGER = LoggerFactory.getLogger("vexclient");
+   public static Minecraft client;
+
+   public void onInitialize() {
+      LOGGER.info("Initializing VexClient");
+      client = Minecraft.getInstance();
+      Providers.vex = new VexProviderImpl();
+      Providers.refConstructor = new RefConstructorImpl();
+      Providers.GLFW = new GLFWProviderImpl();
+      Providers.feature = new FeatureProviderFabric(client);
+      org.vexclient.mod.mods.PvpVisualsMod.registerLowFirePack();
+      Config.init();
+      ModManager.init();
+      client.execute(() -> VexScreenFabric.preload(client));
+      ClientLifecycleEvents.CLIENT_STOPPING.register((ClientLifecycleEvents.ClientStopping)(_o) -> ConfigManager.save());
+      ClientTickEvents.END_CLIENT_TICK.register((ClientTickEvents.EndTick)(client) -> {
+         org.vexclient.impl.ui.WindowIcon.update();
+         org.vexclient.mod.mods.TotemPopsMod.update();
+         org.vexclient.mod.mods.PvpVisualsMod.update();
+         for(Mod m : ModManager.ENABLED_MODS) {
+            m.tick();
+         }
+
+      });
+      KeyInputHandler.register();
+      ServiceClient.initialize();
+   }
+}

@@ -1,0 +1,88 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+// Pick the Minecraft version: versions/<mc>/version.properties holds its settings, and
+// versions/<mc>/java holds the few classes that differ between Minecraft versions.
+def mc = project.mc
+def versionDir = file("versions/${mc}")
+if (!versionDir.isDirectory()) {
+    throw new GradleException("Unknown Minecraft version '${mc}'. Choose one of: " + file('versions').list().sort().join(', '))
+}
+def versionProps = new Properties()
+file("versions/${mc}/version.properties").withInputStream { versionProps.load(it) }
+
+version = "${project.mod_base_version}+${mc}"
+group = 'org.vexclient'
+
+base { archivesName = 'vexclient' }
+layout.buildDirectory = file("build/${mc}")
+
+repositories {
+    mavenCentral()
+}
+
+// A class in versions/<mc>/java replaces the shared one at the same path, so a version only needs
+// copies of the files that differ. "rewrite.N=from=>to" lines in version.properties rename packages
+// that moved in that Minecraft version (applied to the shared code as it's compiled).
+def versionJava = file("versions/${mc}/java")
+def overridden = versionJava.isDirectory()
+    ? fileTree(versionJava).files.collect { versionJava.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
+    : []
+def rewrites = versionProps.findAll { it.key.toString().startsWith('rewrite.') }
+    .sort { it.key.toString().substring(8) as int }
+    .collect { it.value.toString().split('=>', 2) as List }
+
+def sharedJava = file('src/main/java')
+// The shared code is copied (minus overridden files, with renames applied) so both folders can be compiled together.
+def prepared = layout.buildDirectory.dir('shared-java')
+def prepareSharedJava = tasks.register('prepareSharedJava', Sync) {
+    from(sharedJava) { exclude overridden }
+    into prepared
+    inputs.property('rewrites', rewrites.collect { it.join('=>') })
+    filteringCharset = 'UTF-8'
+    filter { String line ->
+        rewrites.inject(line) { l, r -> l.replace(r[0], r[1]) }
+    }
+}
+sourceSets.main.java.srcDirs = [prepared, versionJava]
+tasks.named('compileJava') { dependsOn prepareSharedJava }
+
+// Minecraft 26.x is unobfuscated: the code uses Mojang's real names, so no mappings are needed.
+dependencies {
+    minecraft "com.mojang:minecraft:${versionProps.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${versionProps.fabric_api_version}"
+
+    // Bundled libraries (listed under "jars" in fabric.mod.json and shipped from resources/META-INF/jars)
+    compileOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: '*.jar')
+    // Same libraries on the classpath for runClient only; the released jar already bundles them.
+    localRuntime fileTree(dir: 'src/main/resources/META-INF/jars', include: '*.jar')
+}
+
+// A file in versions/<mc>/resources replaces the shared resource at the same path (e.g. shaders that
+// a version compiles differently).
+def versionResources = file("versions/${mc}/resources")
+def overriddenResources = versionResources.exists()
+    ? fileTree(versionResources).files.collect { versionResources.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
+    : []
+sourceSets.main.resources.exclude(overriddenResources)
+
+processResources {
+    if (versionResources.exists()) {
+        from(versionResources)
+    }
+    def props = [version: project.version, mc_range: versionProps.mc_range]
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+    options.compilerArgs += ['-Xmaxerrs', '1000']
+}
