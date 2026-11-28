@@ -1,0 +1,233 @@
+package org.vexclient.client;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.UUID;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.vexclient.client.player.VexPlayer;
+import org.vexclient.common.provider.Providers;
+import org.vexclient.common.ref.game.MinecraftClientRef;
+
+/** Connection to the VexClient server: logs in with Mojang and looks up which players use the client. */
+public class ServiceClient {
+   private static final String SERVER_URI = System.getProperty("vexclient.serverUri", "wss://service.vexclient.dev");
+   private static final long CONNECT_TIMEOUT_SECONDS = 10L;
+   private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10L);
+   private static final long MIN_RECONNECT_DELAY_MS = 1000L;
+   private static final long MAX_RECONNECT_DELAY_MS = 60000L;
+   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(CONNECT_TIMEOUT_SECONDS)).build();
+   private static volatile ServerConnection connection;
+   public static volatile UUID uuid;
+   private static final AtomicBoolean CONNECTING = new AtomicBoolean();
+   private static volatile boolean stopping = false;
+
+   private enum ConnectResult {
+      CONNECTED,
+      GIVE_UP,
+      RETRY
+   }
+
+   public static void initialize() {
+      Providers.vex.getClient().onClientStopping(() -> {
+         stopping = true;
+         ServerConnection current = connection;
+         connection = null;
+         if (current != null) {
+            current.close();
+         }
+      });
+      connectInBackground();
+   }
+
+   public static boolean isConnected() {
+      return connection != null;
+   }
+
+   private static void connectInBackground() {
+      if (!stopping && CONNECTING.compareAndSet(false, true)) {
+         Thread thread = new Thread(() -> {
+            boolean connected = false;
+            try {
+               connected = connectLoop();
+            } finally {
+               CONNECTING.set(false);
+            }
+
+            if (connected && connection == null) {
+               connectInBackground();
+            }
+         }, "VexClient-Connect");
+         thread.setDaemon(true);
+         thread.start();
+      }
+   }
+
+   private static boolean connectLoop() {
+      long delay = MIN_RECONNECT_DELAY_MS;
+
+      while (!stopping) {
+         switch (connectOnce()) {
+            case CONNECTED -> {
+               Providers.vex.logInfo("Connected to the VexClient server");
+               return true;
+            }
+            case GIVE_UP -> {
+               Providers.vex.logError("Failed to authenticate with the VexClient server");
+               return false;
+            }
+            case RETRY -> {
+               Providers.vex.logError("VexClient server unavailable, retrying in " + delay / 1000L + "s");
+               try {
+                  Thread.sleep(delay);
+               } catch (InterruptedException e) {
+                  return false;
+               }
+               delay = Math.min(delay * 2L, MAX_RECONNECT_DELAY_MS);
+            }
+         }
+      }
+
+      return false;
+   }
+
+   private static ConnectResult connectOnce() {
+      MinecraftClientRef client = Providers.vex.getClient();
+      String accessToken = client.getAccessToken();
+      UUID playerUuid = client.getUuid();
+      String username = client.getUsername();
+      if (accessToken == null || playerUuid == null || username == null) {
+         Providers.vex.logError("No active Minecraft session found");
+         return ConnectResult.GIVE_UP;
+      }
+
+      uuid = playerUuid;
+      ServerConnection c;
+      try {
+         c = ServerConnection.connect(HTTP, SERVER_URI, CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+      } catch (Exception e) {
+         Providers.vex.logError("Unable to connect to the VexClient server: " + rootMessage(e));
+         return ConnectResult.RETRY;
+      }
+
+      try {
+         // 1. Get a one-time challenge, 2. prove to Mojang we own this account, 3. let the server check with Mojang.
+         String serverId;
+         try {
+            serverId = c.request("auth_challenge", username, REQUEST_TIMEOUT).get().asText();
+         } catch (ExecutionException e) {
+            c.close();
+            if (e.getCause() instanceof ServerConnection.ServerErrorException rejected) {
+               Providers.vex.logError("VexClient server rejected authentication: " + rejected.getMessage());
+               return ConnectResult.GIVE_UP;
+            }
+            Providers.vex.logError("Authentication failed: " + rootMessage(e));
+            return ConnectResult.RETRY;
+         }
+
+         switch (MojangSession.join(HTTP, accessToken, playerUuid, serverId)) {
+            case REJECTED -> {
+               c.close();
+               Providers.vex.logError("Mojang rejected the Minecraft session");
+               return ConnectResult.GIVE_UP;
+            }
+            case FAILED -> {
+               c.close();
+               Providers.vex.logError("Unable to reach the Mojang session server");
+               return ConnectResult.RETRY;
+            }
+            default -> {
+            }
+         }
+
+         try {
+            c.request("auth_verify", null, REQUEST_TIMEOUT).get();
+         } catch (ExecutionException e) {
+            c.close();
+            Providers.vex.logError("Authentication failed: " + rootMessage(e));
+            return ConnectResult.RETRY;
+         }
+      } catch (InterruptedException e) {
+         c.close();
+         return ConnectResult.GIVE_UP;
+      }
+
+      VexPlayer.clear();
+      VexPlayer.set(new VexPlayer(playerUuid, username));
+      // Another user came into view and announced themselves.
+      c.onNotification("player", data -> {
+         if (data != null) {
+            try {
+               VexPlayer.set(new VexPlayer(UUID.fromString(data.path("uuid").asText()), data.path("name").asText()));
+            } catch (IllegalArgumentException ignored) {
+            }
+         }
+      });
+
+      if (stopping) {
+         c.close();
+         return ConnectResult.GIVE_UP;
+      }
+
+      connection = c;
+      c.onClose(() -> onDisconnected(c));
+      return ConnectResult.CONNECTED;
+   }
+
+   private static void onDisconnected(ServerConnection closed) {
+      if (connection == closed) {
+         connection = null;
+         if (!stopping) {
+            Providers.vex.logError("Disconnected from the VexClient server, reconnecting");
+            connectInBackground();
+         }
+      }
+   }
+
+   private static String rootMessage(Throwable e) {
+      while ((e instanceof CompletionException || e instanceof ExecutionException) && e.getCause() != null) {
+         e = e.getCause();
+      }
+      return e.getClass().getSimpleName() + ": " + e.getMessage();
+   }
+
+   /**
+    * Sends a request to the VexClient server. Fails with a readable message when not connected or
+    * when the server refuses (the server's message, e.g. "No public profile has that ID").
+    */
+   public static java.util.concurrent.CompletableFuture<JsonNode> request(String method, Object data) {
+      ServerConnection c = connection;
+      if (c == null) {
+         return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("Not connected to the VexClient server"));
+      }
+      return c.request(method, data, REQUEST_TIMEOUT);
+   }
+
+   /** A short, readable reason for a failed request. */
+   public static String errorMessage(Throwable error) {
+      while ((error instanceof CompletionException || error instanceof ExecutionException) && error.getCause() != null) {
+         error = error.getCause();
+      }
+      if (error instanceof ServerConnection.ServerErrorException || error instanceof IllegalStateException) {
+         return error.getMessage();
+      }
+      if (error instanceof java.util.concurrent.TimeoutException) {
+         return "The VexClient server didn't answer; try again";
+      }
+      return "Something went wrong talking to the VexClient server";
+   }
+
+   /** Asks the server whether this player uses VexClient. Returns null if not. */
+   public static VexPlayer getPlayer(UUID uuid, String name) throws Exception {
+      ServerConnection c = connection;
+      if (c == null) {
+         throw new IllegalStateException("Not connected to the VexClient server");
+      }
+
+      JsonNode result = c.request("get_player", uuid.toString(), REQUEST_TIMEOUT).join();
+      return result == null || result.isNull() ? null : new VexPlayer(uuid, name);
+   }
+}
