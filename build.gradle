@@ -1,0 +1,36 @@
+plugins {
+    id 'fabric-loom' version '1.17.21'
+}
+
+version = '0.6+1.21.11'
+group = 'org.vexclient'
+
+base { archivesName = 'vexclient' }
+
+repositories {
+    mavenCentral()
+}
+
+// Code uses Mojang's names; Loom remaps the built jar to intermediary for Fabric.
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.11'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.6+1.21.11'
+
+    // Bundled libraries (listed under "jars" in fabric.mod.json and shipped from resources/META-INF/jars)
+    compileOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: '*.jar')
+    // Same libraries on the classpath for runClient only; the released jar already bundles them.
+    localRuntime fileTree(dir: 'src/main/resources/META-INF/jars', include: '*.jar')
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.named('compileJava') { options.compilerArgs += ['-Xmaxerrs', '1000'] }
