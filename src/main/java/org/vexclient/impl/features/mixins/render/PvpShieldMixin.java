@@ -18,5 +18,10 @@ public abstract class PvpShieldMixin {
       if (offset > 0.0F) {
          pose.translate(0.0F, -offset, 0.0F);
       }
+      // Crossbow Tweaks: crossbow size.
+      float scale = org.vexclient.mod.mods.CrossbowTweaksMod.handScale(arm);
+      if (scale != 1.0F) {
+         pose.scale(scale, scale, scale);
+      }
    }
 }
