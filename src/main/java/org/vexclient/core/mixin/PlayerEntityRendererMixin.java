@@ -38,7 +38,7 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Pla
       if (entity != null) {
          VexPlayer player = VexPlayer.get(entity.getUUID());
          if (player != null && state.nameTag != null) {
-            MutableComponent iconText = Component.literal(Roles.getVexIndicator()).withStyle((style) -> style.withColor(Roles.getIconColor(player.uuid)).withFont(Roles.ICON_FONT));
+            MutableComponent iconText = Component.literal(Roles.getVexIndicator(player)).withStyle((style) -> style.withColor(Roles.getIconColor(player)).withFont(Roles.ICON_FONT).withoutShadow());
             state.nameTag = Component.empty().append(iconText.copy()).append(Component.empty().withStyle(ChatFormatting.RESET)).append(state.nameTag.copy());
          }
 
