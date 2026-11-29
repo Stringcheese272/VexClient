@@ -39,6 +39,7 @@ import org.vexclient.mod.mods.PlayerCountMod;
 import org.vexclient.mod.mods.PotionCounterMod;
 import org.vexclient.mod.mods.PvpVisualsMod;
 import org.vexclient.mod.mods.RagdollMod;
+import org.vexclient.mod.mods.CrossbowTweaksMod;
 import org.vexclient.mod.mods.TotemCounterMod;
 import org.vexclient.mod.mods.TotemPopsMod;
 import org.vexclient.mod.mods.ReachMod;
@@ -54,7 +55,7 @@ import java.util.List;
 
 public class ModManager {
    public static List<Mod> ENABLED_MODS = new ArrayList();
-   public static List<Mod> MODS = new ArrayList(List.of(new FpsMod(), new PingMod(), new CpsMod(), new ArmorDisplayMod(), new StatusEffectsMod(), new PotionCounterMod(), new TotemCounterMod(), new TotemPopsMod(), new KeystrokesMod(), new ServerInfoMod(), new IconMod(), new SpeedometerMod(), new ScoreboardMod(), new CoordinatesMod(), new ActionBarMod(), new BossBarMod(), new PackDisplayMod(), new ClockMod(), new HotbarMod(), new MemoryMod(), new PlayerCountMod(), new CompassMod(), new TpsMod(), new ComboMod(), new ReachMod(), new HealthDisplayMod(), new DayCounterMod(), new NoFogMod(), new NoParticlesMod(), new CrosshairMod(), new NametagsMod(), new ItemPhysicsMod(), new HidePlantsMod(), new SwingSpeedMod(), new HitColorMod(), new ZoomMod(), new FreelookMod(), new FullbrightMod(), new TntTimerMod(), new HitboxesMod(), new MotionBlurMod(), new GlintColorMod(), new SpotifyMod(), new TitleMod(), new BlockHighlightMod(), new SkysMod(), new PvpVisualsMod(), new RagdollMod()));
+   public static List<Mod> MODS = new ArrayList(List.of(new FpsMod(), new PingMod(), new CpsMod(), new ArmorDisplayMod(), new StatusEffectsMod(), new PotionCounterMod(), new TotemCounterMod(), new TotemPopsMod(), new KeystrokesMod(), new ServerInfoMod(), new IconMod(), new SpeedometerMod(), new ScoreboardMod(), new CoordinatesMod(), new ActionBarMod(), new BossBarMod(), new PackDisplayMod(), new ClockMod(), new HotbarMod(), new MemoryMod(), new PlayerCountMod(), new CompassMod(), new TpsMod(), new ComboMod(), new ReachMod(), new HealthDisplayMod(), new DayCounterMod(), new NoFogMod(), new NoParticlesMod(), new CrosshairMod(), new NametagsMod(), new ItemPhysicsMod(), new HidePlantsMod(), new SwingSpeedMod(), new HitColorMod(), new ZoomMod(), new FreelookMod(), new FullbrightMod(), new TntTimerMod(), new HitboxesMod(), new MotionBlurMod(), new GlintColorMod(), new SpotifyMod(), new TitleMod(), new BlockHighlightMod(), new SkysMod(), new PvpVisualsMod(), new RagdollMod(), new CrossbowTweaksMod()));
 
    public static void init() {
       MODS.removeIf((mod) -> !mod.isSupported());
