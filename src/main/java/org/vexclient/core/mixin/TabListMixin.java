@@ -24,13 +24,14 @@ public abstract class TabListMixin {
       GameProfile profile = entry.getProfile();
       String name = profile.name();
       UUID uuid = profile.id();
-      if (VexPlayer.get(name, uuid) != null) {
+      VexPlayer vexPlayer = VexPlayer.get(name, uuid);
+      if (vexPlayer != null) {
          Component displayName = (Component)cir.getReturnValue();
          if (displayName == null) {
             displayName = PlayerTeam.formatNameForTeam(entry.getTeam(), Component.literal(name));
          }
 
-         cir.setReturnValue(Component.empty().append(Component.literal(Roles.getVexIndicator()).withStyle((style) -> style.withColor(Roles.getIconColor(uuid)).withFont(Roles.ICON_FONT))).append(displayName));
+         cir.setReturnValue(Component.empty().append(Component.literal(Roles.getVexIndicator(vexPlayer)).withStyle((style) -> style.withColor(Roles.getIconColor(vexPlayer)).withFont(Roles.ICON_FONT).withoutShadow())).append(displayName));
       }
    }
 }
