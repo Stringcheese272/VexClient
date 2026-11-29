@@ -20,12 +20,22 @@ public class VexPlayer {
       thread.setDaemon(true);
       return thread;
    });
+   /** How often a known player's role is checked again, so role changes on the server show up. */
+   private static final long ROLE_REFRESH_MS = 180000L;
    public final UUID uuid;
    public final String name;
+   /** "owner", "dev" or null, as the VexClient server says. */
+   public final String role;
+   private final long fetched = System.currentTimeMillis();
 
    public VexPlayer(UUID uuid, String name) {
+      this(uuid, name, null);
+   }
+
+   public VexPlayer(UUID uuid, String name, String role) {
       this.uuid = uuid;
       this.name = name;
+      this.role = role;
    }
 
    public static VexPlayer get() {
@@ -38,7 +48,7 @@ public class VexPlayer {
          return null;
       } else {
          VexPlayer player = (VexPlayer)PLAYERS.get(uuid);
-         if (player == null) {
+         if (player == null || System.currentTimeMillis() - player.fetched > ROLE_REFRESH_MS && !uuid.equals(ServiceClient.uuid)) {
             requestLookup(name, uuid);
          }
 
@@ -75,6 +85,7 @@ public class VexPlayer {
                      if (player != null) {
                         set(player);
                      } else {
+                        PLAYERS.remove(uuid);
                         NEXT_LOOKUP.put(uuid, System.currentTimeMillis() + 60000L);
                      }
                   } catch (Exception e) {

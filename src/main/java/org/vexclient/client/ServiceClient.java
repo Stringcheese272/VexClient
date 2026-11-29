@@ -144,7 +144,7 @@ public class ServiceClient {
          }
 
          try {
-            c.request("auth_verify", null, REQUEST_TIMEOUT).get();
+            myRole = roleFrom(c.request("auth_verify", null, REQUEST_TIMEOUT).get());
          } catch (ExecutionException e) {
             c.close();
             Providers.vex.logError("Authentication failed: " + rootMessage(e));
@@ -156,12 +156,13 @@ public class ServiceClient {
       }
 
       VexPlayer.clear();
-      VexPlayer.set(new VexPlayer(playerUuid, username));
+      VexPlayer.set(new VexPlayer(playerUuid, username, myRole));
       // Another user came into view and announced themselves.
       c.onNotification("player", data -> {
          if (data != null) {
             try {
-               VexPlayer.set(new VexPlayer(UUID.fromString(data.path("uuid").asText()), data.path("name").asText()));
+               String role = data.hasNonNull("role") ? roleFrom(data) : roleFrom(data.path("player"));
+               VexPlayer.set(new VexPlayer(UUID.fromString(data.path("uuid").asText()), data.path("name").asText(), role));
             } catch (IllegalArgumentException ignored) {
             }
          }
@@ -228,6 +229,17 @@ public class ServiceClient {
       }
 
       JsonNode result = c.request("get_player", uuid.toString(), REQUEST_TIMEOUT).join();
-      return result == null || result.isNull() ? null : new VexPlayer(uuid, name);
+      return result == null || result.isNull() ? null : new VexPlayer(uuid, name, roleFrom(result));
    }
+
+   /** The role in a player payload from the server ("owner", "dev"), or null for none. */
+   private static String roleFrom(JsonNode payload) {
+      if (payload == null || !payload.hasNonNull("role")) {
+         return null;
+      }
+      String role = payload.get("role").asText();
+      return role.isEmpty() ? null : role;
+   }
+
+   private static volatile String myRole;
 }

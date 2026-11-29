@@ -1,58 +1,35 @@
 package org.vexclient.client.player;
 
-import java.util.Map;
-import java.util.UUID;
-import org.vexclient.config.Config;
-
+/**
+ * Role badges, given out by the VexClient server (roles.json there). A role swaps the VexClient
+ * logo next to a player's name for one with a colored star: red for owner, blue for dev.
+ */
 public class Roles {
-   private static final Map<UUID, Role> ROLES;
+   /** VexClient's own font for the icon, so it can't clash with other mods' glyphs in Minecraft's font. */
+   public static final net.minecraft.network.chat.FontDescription ICON_FONT = new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("vexclient", "icon"));
+   private static final String LOGO = "";
+   private static final String OWNER_LOGO = "";
+   private static final String DEV_LOGO = "";
 
-   public static int getIconColor(UUID uuid) {
-      Role role = (Role)ROLES.get(uuid);
-      if (role == null) {
-         return 16777215;
-      } else {
-         switch (role.ordinal()) {
-            case 0 -> {
-               return 11141120;
+   /** The logo glyph for this player: plain, or with their role's star. */
+   public static String getVexIndicator(VexPlayer player) {
+      if (player != null && player.role != null) {
+         switch (player.role) {
+            case "owner" -> {
+               return OWNER_LOGO;
             }
-            case 1 -> {
-               return 16733525;
-            }
-            case 2 -> {
-               return 16755200;
-            }
-            case 3 -> {
-               return 5636095;
+            case "dev" -> {
+               return DEV_LOGO;
             }
             default -> {
-               return 16777215;
             }
          }
       }
+      return LOGO;
    }
 
-   /** VexClient's own font for the icon, so it can't clash with other mods' glyphs in Minecraft's font. */
-   public static final net.minecraft.network.chat.FontDescription ICON_FONT = new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("vexclient", "icon"));
-
-   public static String getVexIndicator() {
-      return "";
-   }
-
-   static {
-      // Add your own staff here, e.g. Map.of(UUID.fromString("<your-uuid>"), Roles.Role.OWNER)
-      ROLES = Map.of();
-   }
-
-   static enum Role {
-      OWNER,
-      ADMIN,
-      PARTNER,
-      CONTRIBUTOR;
-
-      // $FF: synthetic method
-      private static Role[] $values() {
-         return new Role[]{OWNER, ADMIN, PARTNER, CONTRIBUTOR};
-      }
+   /** The logo is drawn in its own colors (the stars are part of the image). */
+   public static int getIconColor(VexPlayer player) {
+      return 16777215;
    }
 }
