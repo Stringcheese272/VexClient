@@ -26,6 +26,15 @@
       "chars": [
         "\ue004"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "vexclient:font/icon_vip.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue005"
+      ]
     }
   ]
 }

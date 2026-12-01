@@ -37,7 +37,6 @@ public class ColorInput extends Element {
    }
 
    private static String toHex(int color) {
-      int alpha = color >>> 24 & 255;
-      return alpha == 255 ? String.format("#%06X", color & 16777215) : String.format("#%08X", color);
+      return ColorPicker.toHex(color);
    }
 }

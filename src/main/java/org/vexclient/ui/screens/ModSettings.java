@@ -25,14 +25,23 @@ public class ModSettings extends PanelScreen {
    private static final int PREVIEW_MAX_HEIGHT = 220;
    private static final int COLUMN_GAP = 22;
    private final Mod mod;
+   private final String backLabel;
+   private final Runnable back;
 
    public ModSettings(Mod mod) {
+      this(mod, "Mods", () -> Providers.vex.getClient().setScreen((VexScreen)(new ModMenu())));
+   }
+
+   /** Settings with a back button that goes somewhere other than the Mods menu. */
+   public ModSettings(Mod mod, String backLabel, Runnable back) {
       super(mod.getName() + " Settings", 0);
       this.mod = mod;
+      this.backLabel = backLabel;
+      this.back = back;
    }
 
    protected void panel() {
-      this.draw((new ActionButton(Textures.ICON_CHEVRON_LEFT, "Mods", false, () -> Providers.vex.getClient().setScreen((VexScreen)(new ModMenu())))).position(this.contentX - 12, this.contentY - 4));
+      this.draw((new ActionButton(Textures.ICON_CHEVRON_LEFT, this.backLabel, false, this.back)).position(this.contentX - 12, this.contentY - 4));
       int headerY = this.contentY + 40;
       Mod var10004 = this.mod;
       Objects.requireNonNull(var10004);

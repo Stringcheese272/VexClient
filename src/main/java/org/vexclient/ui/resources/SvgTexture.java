@@ -7,13 +7,13 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.net.URI;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import org.vexclient.common.provider.Providers;
 import org.vexclient.common.ref.asset.IdentifierRef;
 
 public class SvgTexture {
-   private static List<IdentifierRef> svgCache = new ArrayList();
+   private static final Set<IdentifierRef> svgCache = new HashSet<>();
 
    private static BufferedImage renderSvg(InputStream svgStream, int width, int height) throws Exception {
       SVGUniverse universe = new SVGUniverse();
@@ -33,56 +33,38 @@ public class SvgTexture {
       return image;
    }
 
-   public static IdentifierRef getSvg(InputStream stream, IdentifierRef output, int width, int height) {
-      if (svgCache.contains(output)) {
+   public static IdentifierRef bake(InputStream stream, IdentifierRef output, int width, int height) {
+      try (InputStream in = stream) {
+         BufferedImage image = renderSvg(in, width, height);
+         Providers.vex.registerBufferedImageTexture(output, image);
          return output;
-      } else {
-         try {
-            BufferedImage image = renderSvg(stream, width, height);
-            Providers.vex.registerBufferedImageTexture(output, image);
-            svgCache.add(output);
-            return output;
-         } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-         }
+      } catch (Exception e) {
+         e.printStackTrace();
+         return null;
       }
    }
 
-   public static IdentifierRef getSvg(IdentifierRef svgImage, int width, int height) {
-      String var10000 = svgImage.toString();
-      String var10002 = width + "_" + height;
-      IdentifierRef output = IdentifierRef.of(var10000.replaceAll("\\.svg$", var10002.toString() + ".png"));
+   public static IdentifierRef getSvg(InputStream stream, IdentifierRef output, int width, int height) {
       if (svgCache.contains(output)) {
          return output;
-      } else {
-         try {
-            InputStream svgStream = Providers.vex.getClient().getResource(svgImage);
+      }
+      IdentifierRef baked = bake(stream, output, width, height);
+      if (baked != null) {
+         svgCache.add(baked);
+      }
+      return baked;
+   }
 
-            IdentifierRef var5;
-            try {
-               var5 = getSvg(svgStream, output, width, height);
-            } catch (Throwable var8) {
-               if (svgStream != null) {
-                  try {
-                     svgStream.close();
-                  } catch (Throwable var7) {
-                     var8.addSuppressed(var7);
-                  }
-               }
-
-               throw var8;
-            }
-
-            if (svgStream != null) {
-               svgStream.close();
-            }
-
-            return var5;
-         } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-         }
+   public static IdentifierRef getSvg(IdentifierRef svgImage, int width, int height) {
+      IdentifierRef output = IdentifierRef.of(svgImage.toString().replaceAll("\\.svg$", width + "_" + height + ".png"));
+      if (svgCache.contains(output)) {
+         return output;
+      }
+      try (InputStream svgStream = Providers.vex.getClient().getResource(svgImage)) {
+         return getSvg(svgStream, output, width, height);
+      } catch (Exception e) {
+         e.printStackTrace();
+         return null;
       }
    }
 }

@@ -32,14 +32,17 @@ public class VexClient implements ModInitializer {
       Providers.GLFW = new GLFWProviderImpl();
       Providers.feature = new FeatureProviderFabric(client);
       org.vexclient.mod.mods.PvpVisualsMod.registerLowFirePack();
+      org.vexclient.impl.features.CrystalOptimizer.init();
       Config.init();
       ModManager.init();
       client.execute(() -> VexScreenFabric.preload(client));
       ClientLifecycleEvents.CLIENT_STOPPING.register((ClientLifecycleEvents.ClientStopping)(_o) -> ConfigManager.save());
       ClientTickEvents.END_CLIENT_TICK.register((ClientTickEvents.EndTick)(client) -> {
+         org.vexclient.ui.resources.ShapeCache.tick();
          org.vexclient.impl.ui.WindowIcon.update();
          org.vexclient.mod.mods.TotemPopsMod.update();
          org.vexclient.mod.mods.PvpVisualsMod.update();
+         org.vexclient.clips.Clips.tick();
          for(Mod m : ModManager.ENABLED_MODS) {
             m.tick();
          }
