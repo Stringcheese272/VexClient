@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.vexclient.config.property.BoolProperty;
 import org.vexclient.config.property.FloatProperty;
+import org.vexclient.config.property.IntProperty;
 import org.vexclient.config.property.Property;
 import org.vexclient.mod.Mod;
 import org.vexclient.mod.ModSpec;
@@ -28,11 +29,14 @@ public class PvpVisualsMod extends Mod {
    private static final FloatProperty shieldHeight = Property.floatProp(0.2F).range(0.0F, 0.5F, 0.05F);
    private static final BoolProperty lowFire = Property.bool(true);
    private static final FloatProperty fireHeight = Property.floatProp(0.3F).range(0.0F, 0.6F, 0.05F);
+   private static final IntProperty groundFireHeight = Property.integer(35).range(10, 95, 5).unit("%");
    private static final BoolProperty smallTotem = Property.bool(true);
    private static final FloatProperty totemSize = Property.floatProp(0.5F).range(0.1F, 1.0F, 0.05F).unit("×");
    private static final BoolProperty noNausea = Property.bool(true);
    private static final BoolProperty noDarkness = Property.bool(true);
    private static final BoolProperty noPumpkin = Property.bool(true);
+   private static final BoolProperty noExplosionSounds = Property.bool(false);
+   private static final BoolProperty noTotemSounds = Property.bool(false);
 
    public PvpVisualsMod() {
       super((new ModSpec("PvP Visuals", "pvpvisuals")).description("Clears up the screen in fights").version("v0.1.0").tags("Visuals"),
@@ -40,12 +44,15 @@ public class PvpVisualsMod extends Mod {
          lowShield.named("Low shield").description("Hold your shield lower so it blocks less of the screen"),
          shieldHeight.named("Shield lowering").description("How far down the shield goes"),
          lowFire.named("Low fire").description("Lower the fire on your screen when you're burning, and fire on the ground"),
-         fireHeight.named("Fire lowering").description("How far down the fire goes"),
+         fireHeight.named("Fire lowering").description("How far down the fire on your screen goes"),
+         groundFireHeight.named("Ground fire height").description("How tall fire on the ground is, compared to normal"),
          smallTotem.named("Small totem pop").description("Shrink the totem that flies up when one pops"),
          totemSize.named("Totem pop size").description("How big the popping totem is"),
          noNausea.named("No nausea").description("Remove the nausea screen wobble"),
          noDarkness.named("No darkness").description("Remove the darkness effect from Wardens and sculk shriekers"),
-         noPumpkin.named("No pumpkin blur").description("Remove the overlay when wearing a carved pumpkin"));
+         noPumpkin.named("No pumpkin blur").description("Remove the overlay when wearing a carved pumpkin"),
+         noExplosionSounds.named("No explosion sounds").description("Mute explosions: TNT, crystals, anchors, creepers and the like"),
+         noTotemSounds.named("No totem pop sounds").description("Mute the sound of a totem popping"));
    }
 
    /** How far to lower the item held in this arm: the shield setting if it's a shield, else 0. */
@@ -63,34 +70,68 @@ public class PvpVisualsMod extends Mod {
    }
 
    /**
-    * Fire blocks are lowered by VexClient's built-in "Low Fire" pack, which Low fire switches on and
-    * off. It's hidden from the Resource Packs screen so it can only be changed here.
+    * Fire blocks are lowered by VexClient's built-in "Low Fire" packs, one for each Ground fire
+    * height. Low fire switches on the one for the chosen height. They're hidden from the Resource
+    * Packs screen so they can only be changed here.
     */
-   private static final Identifier LOW_FIRE_PACK = Identifier.fromNamespaceAndPath("vexclient", "lowfire");
-   private static String lowFirePackId;
+   private static final String LOW_FIRE_PREFIX = "lowfire_";
+   private static final int LOW_FIRE_MIN = 10;
+   private static final int LOW_FIRE_MAX = 95;
+   private static final int LOW_FIRE_STEP = 5;
+   private static final java.util.Map<Integer, String> lowFirePackIds = new java.util.HashMap<>();
    private static int checkTicks;
+   private static int settledPercent = -1;
 
-   /** Registers the Low Fire pack. Call once while the mod loads, before resources load. */
+   /** Registers the Low Fire packs. Call once while the mod loads, before resources load. */
    public static void registerLowFirePack() {
-      FabricLoader.getInstance().getModContainer("vexclient").ifPresent((mod) ->
-         ResourceManagerHelper.registerBuiltinResourcePack(LOW_FIRE_PACK, mod, Component.literal("VexClient Low Fire"), ResourcePackActivationType.NORMAL));
+      FabricLoader.getInstance().getModContainer("vexclient").ifPresent((mod) -> {
+         for (int pct = LOW_FIRE_MIN; pct <= LOW_FIRE_MAX; pct += LOW_FIRE_STEP) {
+            Identifier id = Identifier.fromNamespaceAndPath("vexclient", LOW_FIRE_PREFIX + pct);
+            ResourceManagerHelper.registerBuiltinResourcePack(id, mod, Component.literal("VexClient Low Fire " + pct + "%"), ResourcePackActivationType.NORMAL);
+         }
+      });
    }
 
-   /** The Low Fire pack's id in the pack list, or null if it isn't there. */
+   /** The chosen ground fire height, snapped to one of the packs. */
+   private static int groundFirePercent() {
+      int pct = Math.max(LOW_FIRE_MIN, Math.min(LOW_FIRE_MAX, groundFireHeight.value));
+      return LOW_FIRE_MIN + Math.round((pct - LOW_FIRE_MIN) / (float)LOW_FIRE_STEP) * LOW_FIRE_STEP;
+   }
+
+   /** The height (percent) a pack id is for, or -1 if it isn't one of the Low Fire packs. */
+   private static int lowFirePercent(String id) {
+      if (id == null || !id.contains("vexclient")) {
+         return -1;
+      }
+      int at = id.lastIndexOf(LOW_FIRE_PREFIX);
+      if (at < 0) {
+         return -1;
+      }
+      try {
+         return Integer.parseInt(id.substring(at + LOW_FIRE_PREFIX.length()));
+      } catch (NumberFormatException e) {
+         return -1;
+      }
+   }
+
+   /** The id in the pack list of the Low Fire pack for the chosen height, or null if it isn't there. */
    public static String lowFirePackId() {
-      if (lowFirePackId == null) {
+      int pct = groundFirePercent();
+      String cached = lowFirePackIds.get(pct);
+      if (cached == null) {
          for (String available : Minecraft.getInstance().getResourcePackRepository().getAvailableIds()) {
-            if (available.contains(LOW_FIRE_PACK.getNamespace()) && available.contains(LOW_FIRE_PACK.getPath())) {
-               lowFirePackId = available;
+            if (lowFirePercent(available) == pct) {
+               cached = available;
+               lowFirePackIds.put(pct, available);
                break;
             }
          }
       }
-      return lowFirePackId;
+      return cached;
    }
 
    public static boolean isLowFirePack(String id) {
-      return id != null && id.equals(lowFirePackId());
+      return lowFirePercent(id) >= 0;
    }
 
    /** Whether the Low Fire pack should be on. */
@@ -99,29 +140,55 @@ public class PvpVisualsMod extends Mod {
    }
 
    /**
-    * Runs every tick: about once a second makes sure the Low Fire pack is on exactly when PvP
-    * Visuals and Low fire are, and reloads resources if it had to change it (block shapes only
-    * change on a reload).
+    * Runs every tick: about once a second makes sure exactly the right Low Fire pack is on (none
+    * unless PvP Visuals and Low fire are), and reloads resources if it had to change anything
+    * (block shapes only change on a reload).
     */
    public static void update() {
       if (checkTicks-- > 0) {
          return;
       }
       checkTicks = 20;
-      Minecraft mc = Minecraft.getInstance();
-      String id = lowFirePackId();
-      PackRepository packs = mc.getResourcePackRepository();
-      boolean wanted = lowFirePackWanted();
-      if (id == null || packs.getSelectedIds().contains(id) == wanted) {
+      // While the height slider is still being dragged, wait for it to settle before reloading.
+      int pct = groundFirePercent();
+      if (pct != settledPercent) {
+         settledPercent = pct;
          return;
       }
-      if (wanted) {
-         packs.addPack(id);
-      } else {
-         packs.removePack(id);
+      Minecraft mc = Minecraft.getInstance();
+      String id = lowFirePackId();
+      if (id == null) {
+         return;
       }
-      // Saves the pack list and reloads resources.
-      mc.options.updateResourcePacks(packs);
+      PackRepository packs = mc.getResourcePackRepository();
+      boolean wanted = lowFirePackWanted();
+      boolean changed = false;
+      for (String selected : java.util.List.copyOf(packs.getSelectedIds())) {
+         if (isLowFirePack(selected) && (!wanted || !selected.equals(id))) {
+            packs.removePack(selected);
+            changed = true;
+         }
+      }
+      if (wanted && !packs.getSelectedIds().contains(id)) {
+         packs.addPack(id);
+         changed = true;
+      }
+      if (changed) {
+         // Saves the pack list and reloads resources.
+         mc.options.updateResourcePacks(packs);
+      }
+   }
+
+   /** Whether to mute this sound: explosions or totem pops, if those are switched on. */
+   public static boolean muteSound(Identifier sound) {
+      if (!enabled.value || sound == null || !sound.getNamespace().equals("minecraft")) {
+         return false;
+      }
+      String path = sound.getPath();
+      if (noTotemSounds.value && path.equals("item.totem.use")) {
+         return true;
+      }
+      return noExplosionSounds.value && (path.equals("entity.generic.explode") || path.endsWith(".explode") || path.equals("entity.dragon_fireball.explode"));
    }
 
    /** Scale for the popping totem animation (1 = normal size). */

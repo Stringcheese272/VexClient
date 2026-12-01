@@ -6,8 +6,11 @@ import org.vexclient.common.provider.Providers;
 import org.vexclient.common.ref.asset.IdentifierRef;
 import org.vexclient.config.Theme;
 import org.vexclient.config.property.ColorProperty;
+import java.util.List;
+import java.util.Locale;
 import org.vexclient.ui.Element;
 import org.vexclient.ui.ElementContext;
+import org.vexclient.ui.ElementRenderer;
 import org.vexclient.ui.RenderScope;
 
 public class ColorPicker extends Element {
@@ -19,6 +22,9 @@ public class ColorPicker extends Element {
    private static final int SQUARE_Y = 30;
    private static final int HUE_Y = 140;
    private static final int STRIP = 256;
+   /** The hex code box under the hue slider. */
+   private static final int HEX_Y = 160;
+   private static final int HEX_HEIGHT = 24;
    private static final IdentifierRef SATURATION = IdentifierRef.ofVex("textures/gui/color_picker/saturation");
    private static final IdentifierRef BRIGHTNESS = IdentifierRef.ofVex("textures/gui/color_picker/brightness");
    private static final IdentifierRef OPACITY = IdentifierRef.ofVex("textures/gui/color_picker/opacity");
@@ -30,12 +36,19 @@ public class ColorPicker extends Element {
    private float brightness;
    private float opacity;
    private Part dragging = null;
+   private final TextInput hex;
+   /** Whether the hex box shows a code that isn't a valid color. */
+   private boolean hexInvalid;
 
    public ColorPicker(ColorProperty prop) {
       this.prop = prop;
       this.width = 120;
-      this.height = 160;
+      this.height = HEX_Y + HEX_HEIGHT + 10;
       this.syncFromColor();
+      this.hex = new TextInput("#RRGGBB", 9, 100, this::typedHex).text(toHex(prop.value));
+      this.hex.height = HEX_HEIGHT;
+      this.hex.x = 10;
+      this.hex.y = HEX_Y;
    }
 
    public void render(RenderScope renderScope, ElementContext ctx) {
@@ -44,6 +57,56 @@ public class ColorPicker extends Element {
       this.renderOpacity(renderScope);
       this.renderSquare(renderScope);
       this.renderHue(renderScope);
+      if (!this.hex.focused) {
+         // Keep the box in step with the sliders while you're not typing in it.
+         this.hex.text(toHex(this.prop.value));
+         this.hexInvalid = false;
+      }
+      ElementRenderer.render(List.of(this.hex), ctx.elapsed, renderScope, ctx.mouseX, ctx.mouseY, ctx.childFrame());
+      if (this.hexInvalid) {
+         renderScope.drawRoundedRectangle(10, HEX_Y, 100, HEX_HEIGHT, Theme.WIDGET_RADIUS.value, 1, 0, 0xFFE05555);
+      }
+   }
+
+   /** A hex code typed in the box: applied as soon as it's a whole color. */
+   private void typedHex(String text) {
+      Integer color = parseHex(text);
+      this.hexInvalid = color == null && !text.isEmpty();
+      if (color != null) {
+         this.prop.value = color;
+         this.syncFromColor();
+      }
+   }
+
+   /** #RRGGBB (opaque) or #AARRGGBB, with or without the #. Null if it isn't one. */
+   static Integer parseHex(String text) {
+      String hex = text.trim();
+      if (hex.startsWith("#")) {
+         hex = hex.substring(1);
+      }
+      if (!hex.matches("[0-9a-fA-F]{6}|[0-9a-fA-F]{8}")) {
+         return null;
+      }
+      long value = Long.parseLong(hex, 16);
+      return hex.length() == 6 ? (int)(0xFF000000L | value) : (int)value;
+   }
+
+   static String toHex(int color) {
+      int alpha = color >>> 24 & 255;
+      return alpha == 255 ? String.format(Locale.ROOT, "#%06X", color & 16777215) : String.format(Locale.ROOT, "#%08X", color);
+   }
+
+   public void keyPressed(int keyCode, int scanCode, int modifiers) {
+      // Ctrl+V with a hex code on the clipboard replaces the whole box.
+      if (this.hex.focused && keyCode == 86 && (modifiers & 2) != 0) {
+         String clip = net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard();
+         if (clip != null && parseHex(clip) != null) {
+            this.hex.text(clip.trim());
+            this.typedHex(this.hex.getText());
+            return;
+         }
+      }
+      ElementRenderer.keyPressed(List.of(this.hex), keyCode, scanCode, modifiers);
    }
 
    private void renderOpacity(RenderScope renderScope) {
@@ -95,7 +158,13 @@ public class ColorPicker extends Element {
    }
 
    public void mouseClicked(double mouseX, double mouseY, int button) {
-      this.dragging = this.getPartAt(mouseX, mouseY);
+      boolean wasTyping = this.hex.focused;
+      ElementRenderer.mouseClicked(List.of(this.hex), mouseX, mouseY, button);
+      if (this.hex.focused && !wasTyping) {
+         // Start at the end of the code, so Backspace clears it.
+         this.hex.text(this.hex.getText());
+      }
+      this.dragging = this.hex.focused ? null : this.getPartAt(mouseX, mouseY);
       this.update(mouseX, mouseY);
    }
 
