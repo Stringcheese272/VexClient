@@ -49,6 +49,11 @@ while ($true) {
         if ($line -eq 'toggle' -and $session) { $null = Await ($session.TryTogglePlayPauseAsync()) ([bool]) }
         elseif ($line -eq 'next' -and $session) { $null = Await ($session.TrySkipNextAsync()) ([bool]) }
         elseif ($line -eq 'prev' -and $session) { $null = Await ($session.TrySkipPreviousAsync()) ([bool]) }
+        elseif ($line.StartsWith('seek ') -and $session) {
+            # Position in 100-nanosecond ticks, as Windows' media controls expect.
+            $ticks = [long]$line.Substring(5) * 10000
+            $null = Await ($session.TryChangePlaybackPositionAsync($ticks)) ([bool])
+        }
         elseif ($line -eq 'poll') {
             if ($null -eq $session) { [Console]::Out.WriteLine('{"active":false}'); [Console]::Out.Flush(); continue }
             $props = Await ($session.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])

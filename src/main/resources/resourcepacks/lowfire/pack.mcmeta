@@ -1,8 +1,0 @@
-{
-  "pack": {
-    "description": "VexClient: lower fire on the ground",
-    "pack_format": 75,
-    "min_format": 75,
-    "max_format": 99
-  }
-}
