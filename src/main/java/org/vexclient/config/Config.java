@@ -50,5 +50,6 @@ public class Config {
       config.property("HUD menu scale", hudMenuScale, "How big the shift menu is, relative to Minecraft's GUI scale");
       Theme.init(config);
       AnimationConfig.init(config);
+      org.vexclient.clips.ClipConfig.init(config);
    }
 }

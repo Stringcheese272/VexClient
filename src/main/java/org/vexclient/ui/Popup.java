@@ -102,6 +102,15 @@ public final class Popup {
       }
    }
 
+   /** Sends a key press to the open popup if it has focus (like a color picker's hex box); returns whether it took it. */
+   static boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+      if (popup == null || !popup.focused) {
+         return false;
+      }
+      ElementRenderer.keyPressed(List.of(popup), keyCode, scanCode, modifiers);
+      return true;
+   }
+
    private static boolean isInside(double mouseX, double mouseY) {
       return mouseX >= (double)popup.x && mouseX <= (double)(popup.x + popup.width) && mouseY >= (double)popup.y && mouseY <= (double)(popup.y + popup.height);
    }

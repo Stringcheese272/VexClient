@@ -68,9 +68,21 @@ public class VexProviderImpl implements VexProvider {
                image.setPixel(x, y, bi.getRGB(x, y));
             }
          }
-         VexClient.client.execute(() -> VexClient.client.getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(id::toString, image)));
+         Runnable register = () -> VexClient.client.getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(id::toString, image));
+         if (VexClient.client.isSameThread()) {
+            register.run();
+         } else {
+            VexClient.client.execute(register);
+         }
       } catch (Exception e) {
          VexClient.LOGGER.error("Failed to register texture: {}", id, e);
       }
+   }
+
+   public void releaseTexture(IdentifierRef i) {
+      if (VexClient.client == null) {
+         return;
+      }
+      VexClient.client.getTextureManager().release((Identifier)(Object)i);
    }
 }

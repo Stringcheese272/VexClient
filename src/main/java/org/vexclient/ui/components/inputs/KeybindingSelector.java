@@ -47,8 +47,50 @@ public class KeybindingSelector extends Element {
          }
       } else {
          String name = Providers.GLFW.getKeyName(this.prop.value);
-         return name != null ? name.toUpperCase() : "Key " + this.prop.value;
+         return name != null ? name.toUpperCase() : specialKeyName(this.prop.value);
       }
+   }
+
+   /** Names for keys that don't type a character (GLFW key codes). */
+   private static String specialKeyName(int key) {
+      if (key >= 290 && key <= 314) {
+         return "F" + (key - 289);
+      }
+      if (key >= 320 && key <= 329) {
+         return "NUM " + (key - 320);
+      }
+      return switch (key) {
+         case 32 -> "SPACE";
+         case 256 -> "ESC";
+         case 257 -> "ENTER";
+         case 258 -> "TAB";
+         case 260 -> "INSERT";
+         case 261 -> "DELETE";
+         case 262 -> "RIGHT";
+         case 263 -> "LEFT";
+         case 264 -> "DOWN";
+         case 265 -> "UP";
+         case 266 -> "PAGE UP";
+         case 267 -> "PAGE DOWN";
+         case 268 -> "HOME";
+         case 269 -> "END";
+         case 280 -> "CAPS LOCK";
+         case 281 -> "SCROLL LOCK";
+         case 282 -> "NUM LOCK";
+         case 283 -> "PRINT SCREEN";
+         case 284 -> "PAUSE";
+         case 335 -> "NUM ENTER";
+         case 340 -> "L SHIFT";
+         case 341 -> "L CTRL";
+         case 342 -> "L ALT";
+         case 343 -> "L WIN";
+         case 344 -> "R SHIFT";
+         case 345 -> "R CTRL";
+         case 346 -> "R ALT";
+         case 347 -> "R WIN";
+         case 348 -> "MENU";
+         default -> "Key " + key;
+      };
    }
 
    public void keyPressed(int keyCode, int scanCode, int modifiers) {
