@@ -121,6 +121,9 @@ public abstract class VexScreen {
    }
 
    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+      if (Popup.keyPressed(keyCode, scanCode, modifiers)) {
+         return false;
+      }
       ElementRenderer.keyPressed(this.elements, keyCode, scanCode, modifiers);
       return false;
    }

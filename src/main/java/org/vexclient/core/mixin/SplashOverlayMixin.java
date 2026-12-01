@@ -22,10 +22,7 @@ import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(LoadingOverlay.class)
 public abstract class SplashOverlayMixin {
-   /**
-    * Force Close Loading Screen changes how Minecraft's loading screen finishes a reload; with it
-    * installed, Minecraft's own screen runs so resource pack reloads still complete.
-    */
+
    @org.spongepowered.asm.mixin.Unique
    private static final boolean KEEP_VANILLA = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("forcecloseworldloadingscreen");
 
@@ -46,8 +43,6 @@ public abstract class SplashOverlayMixin {
    @Shadow
    private float currentProgress;
 
-   // Draws at the start of vanilla's method and skips the rest, instead of replacing it: other mods'
-   // hooks into the vanilla code still apply cleanly, so they can't crash the game.
    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
    private void vex$render(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
       if (KEEP_VANILLA) {
@@ -99,21 +94,17 @@ public abstract class SplashOverlayMixin {
 
    private void drawLogo(RenderScope scope, int screenWidth, int screenHeight, int alpha) {
       scope.drawTexture(Textures.LOGO, (screenWidth - 60) / 2, (screenHeight - 60) / 2 - 20, 0.0F, 0.0F, 60, 60, Theme.withAlpha(alpha, -1));
-      // The VexClient wordmark under the logo, as on the title screen.
+
       scope.drawTexture(Textures.LOGO_TEXT, (screenWidth - 98) / 2, screenHeight / 2 + 14, 0.0F, 0.0F, 98, 10, Theme.withAlpha(alpha, -1));
    }
 
    private void renderProgressBar(RenderScope scope, GuiGraphics context, int screenWidth, int screenHeight, int alpha) {
-      // A rounded bar in VexClient's icy blue on a faint track, below the wordmark.
+
       int width = 140;
       int height = 6;
       int x = (screenWidth - width) / 2;
       int y = screenHeight / 2 + 36;
-      scope.drawRoundedRectangle(x, y, width, height, height / 2, Theme.withAlpha(alpha * 40 / 255, -1));
-      int filled = Math.min(Math.round(this.currentProgress * width), width);
-      if (filled > 0) {
-         scope.drawRoundedRectangle(x, y, Math.max(filled, height), height, height / 2, Theme.withAlpha(alpha, 0xFFB9CCE4));
-      }
+      scope.drawProgressBar(x, y, width, height, height / 2, Theme.withAlpha(alpha * 40 / 255, -1), Theme.withAlpha(alpha, 0xFFB9CCE4), this.currentProgress);
    }
 
    private int computeOverlayAlpha(float progress) {
