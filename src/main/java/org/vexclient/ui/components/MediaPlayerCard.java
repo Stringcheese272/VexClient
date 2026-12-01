@@ -9,10 +9,6 @@ import org.vexclient.ui.RenderScope;
 import org.vexclient.ui.resources.Fonts;
 import org.vexclient.ui.resources.Textures;
 
-/**
- * The Music page's player, filling the panel: a big cover on top, then the song and artist, the
- * previous / play-pause / next buttons, and the progress bar with the elapsed and total time.
- */
 public class MediaPlayerCard extends Element {
    private static final int TEXT_BLOCK = 150;
    private static final int GAP = 16;
@@ -41,7 +37,6 @@ public class MediaPlayerCard extends Element {
       return this.coverY() + this.coverSize() + GAP + 58;
    }
 
-   /** Left edge of button 0 (previous), 1 (play/pause) or 2 (next). */
    private int buttonX(int button) {
       int center = this.width / 2;
       return switch (button) {
@@ -111,11 +106,7 @@ public class MediaPlayerCard extends Element {
       int elapsedWidth = (int)(Fonts.getWidth(elapsed, Theme.getBodyFont()) * TIME_SCALE);
       scope.drawText(TIME_SCALE, elapsed, barX - 10 - elapsedWidth, timeY, Theme.getBodyFont(), Theme.getMutedFg());
       scope.drawText(TIME_SCALE, total, barX + barWidth + 10, timeY, Theme.getBodyFont(), Theme.getMutedFg());
-      scope.drawRoundedRectangle(barX, barY, barWidth, 4, 2, Theme.withAlpha(0.14F, Theme.FOREGROUND.value));
-      int filled = Math.round(barWidth * Math.max(0.0F, Math.min(1.0F, track.progress())));
-      if (filled > 0) {
-         scope.drawRoundedRectangle(barX, barY, filled, 4, 2, Theme.ACCENT.value);
-      }
+      scope.drawProgressBar(barX, barY, barWidth, 4, 2, Theme.withAlpha(0.14F, Theme.FOREGROUND.value), Theme.ACCENT.value, track.progress());
    }
 
    private void centered(RenderScope scope, String text, float scale, int font, int color, int y, int maxWidth) {

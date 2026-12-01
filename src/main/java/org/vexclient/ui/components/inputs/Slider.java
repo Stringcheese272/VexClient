@@ -54,10 +54,7 @@ public class Slider extends Element {
       int trackWidth = this.getTrackWidth();
       int trackY = (this.height - 6) / 2;
       int fillWidth = (int)((float)trackWidth * progress);
-      renderScope.drawRoundedRectangle(8, trackY, trackWidth, 6, 3, Theme.withAlpha(0.14F, Theme.FOREGROUND.value));
-      if (fillWidth > 0) {
-         renderScope.drawRoundedRectangle(8, trackY, fillWidth, 6, 3, Theme.ACCENT.value);
-      }
+      renderScope.drawProgressBar(8, trackY, trackWidth, 6, 3, Theme.withAlpha(0.14F, Theme.FOREGROUND.value), Theme.ACCENT.value, progress);
 
       boolean knobHovered = this.dragging || ctx.isHovering(fillWidth, 0, 16, this.height);
       renderScope.drawRoundedRectangle(fillWidth, (this.height - 16) / 2, 16, 16, 8, 3, knobHovered ? Theme.ACCENT.value : Theme.FOREGROUND.value, Theme.BACKGROUND.value);

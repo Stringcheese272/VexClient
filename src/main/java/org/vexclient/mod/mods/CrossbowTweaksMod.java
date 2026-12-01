@@ -1,8 +1,5 @@
 package org.vexclient.mod.mods;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.ARGB;
@@ -29,8 +26,8 @@ public class CrossbowTweaksMod extends Mod {
    private static final ColorProperty chargedColor = Property.color(0xFF55FF55);
    private static final ColorProperty loadedColor = Property.color(0xFF6CE4EB);
    private static final FloatProperty strength = Property.floatProp(0.7F).range(0.1F, 1.0F, 0.05F);
-   /** Tint lists handed to the renderer for colored crossbows, with their color. Arrays hash by identity. */
-   private static final Map<int[], Integer> TINTED = Collections.synchronizedMap(new WeakHashMap<>());
+   /** The tint slot a colored crossbow's faces use. */
+   public static final int TINT_SLOT = 8;
    /** The color of the item being submitted right now (0 = none). */
    private static int submitting;
 
@@ -94,25 +91,28 @@ public class CrossbowTweaksMod extends Mod {
       submitting = 0;
    }
 
-   /** While a colored crossbow is submitted, gives its tint list a marked copy the renderer can recognise. */
-   public static int[] markTints(int[] tints) {
+   /** Whether a colored crossbow is being submitted right now. */
+   public static boolean isTinting() {
+      return submitting != 0;
+   }
+
+   /**
+    * The tint list for a colored crossbow: the item's own tints, plus the charge color in
+    * {@link #TINT_SLOT}. The crossbow's faces are re-pointed at that slot, so any renderer
+    * (vanilla, Sodium...) colors them the normal way.
+    */
+   public static int[] tintsFor(int[] tints) {
       if (submitting == 0) {
          return tints;
       }
-      int[] marked = tints == null ? new int[0] : tints.clone();
-      TINTED.put(marked, submitting);
-      return marked;
-   }
-
-   /** The face color, multiplied by the crossbow's tint if this tint list belongs to a colored crossbow. */
-   public static int applyTint(int[] tints, int color) {
-      Integer tint = tintOf(tints);
-      return tint == null ? color : ARGB.multiply(color, tint);
-   }
-
-   /** The charge tint of a colored crossbow's tint list, or null. */
-   public static Integer tintOf(int[] tints) {
-      return tints == null || TINTED.isEmpty() ? null : TINTED.get(tints);
+      int length = tints == null ? 0 : tints.length;
+      int[] out = new int[Math.max(length, TINT_SLOT + 1)];
+      java.util.Arrays.fill(out, -1);
+      if (length > 0) {
+         System.arraycopy(tints, 0, out, 0, length);
+      }
+      out[TINT_SLOT] = submitting;
+      return out;
    }
 
    public boolean isEnabled() {

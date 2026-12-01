@@ -59,6 +59,8 @@ public class RenderMixin {
             }
          }
 
+         org.vexclient.clips.Clips.renderIndicator(scope, VexClient.client.getWindow().getGuiScaledWidth());
+
       }
    }
 }

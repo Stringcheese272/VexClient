@@ -18,6 +18,8 @@ public interface VexProvider {
 
    void registerBufferedImageTexture(IdentifierRef var1, BufferedImage var2);
 
+   void releaseTexture(IdentifierRef var1);
+
    String getModVersion();
 
    IdentifierRef getPlayerSkin();
