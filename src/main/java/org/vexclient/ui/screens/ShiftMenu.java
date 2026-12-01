@@ -73,7 +73,7 @@ public class ShiftMenu extends VexScreen {
    }
 
    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-      this.hudEditor.mouseReleased(button);
+      this.hudEditor.mouseReleased(button, mouseX, mouseY);
       return super.mouseReleased(mouseX, mouseY, button);
    }
 

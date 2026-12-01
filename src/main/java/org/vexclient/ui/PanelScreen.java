@@ -1,18 +1,13 @@
 package org.vexclient.ui;
 
-import java.util.Objects;
 import org.vexclient.ui.components.Sidebar;
-import org.vexclient.ui.elements.ImageTexture;
 import org.vexclient.ui.elements.Panel;
-import org.vexclient.ui.resources.Textures;
 
 public abstract class PanelScreen extends VexScreen {
    private static final int MAX_WIDTH = 900;
    private static final int MAX_HEIGHT = 580;
    private static final int MARGIN = 40;
-   private static final int GAP = 12;
    protected static final int PADDING = 20;
-   private static final int SCROLL_OVERHANG = 14;
    private final int sidebarItem;
    protected int panelX;
    protected int panelY;
@@ -29,25 +24,23 @@ public abstract class PanelScreen extends VexScreen {
    }
 
    public final void ui() {
-      this.panelWidth = Math.min(900, this.width - 80 - 60 - 12);
-      this.panelHeight = Math.min(580, this.height - 80);
-      int left = (this.width - (72 + this.panelWidth)) / 2;
-      this.panelX = left + 60 + 12;
-      this.panelY = (this.height - this.panelHeight) / 2;
-      this.contentX = this.panelX + 20;
-      this.contentY = this.panelY + 20;
-      this.contentWidth = this.panelWidth - 40;
-      this.contentHeight = this.panelHeight - 40;
-      int var10003 = this.sidebarItem;
-      VexScreen.ScreenProvider var10004 = this.provider;
-      Objects.requireNonNull(var10004);
-      this.draw((new Sidebar(var10003, this::closeToHud)).dimensions(60, this.panelHeight).position(left, this.panelY));
-      this.draw((new Panel()).dimensions(this.panelWidth, this.panelHeight).position(this.panelX, this.panelY));
+      int width = Math.min(MAX_WIDTH, this.width - MARGIN * 2);
+      int height = Math.min(MAX_HEIGHT + Sidebar.HEIGHT, this.height - MARGIN * 2);
+      int x = (this.width - width) / 2;
+      int y = (this.height - height) / 2;
+      this.panelX = x;
+      this.panelWidth = width;
+      this.panelY = y + Sidebar.HEIGHT;
+      this.panelHeight = height - Sidebar.HEIGHT;
+      this.contentX = x + PADDING;
+      this.contentY = this.panelY + PADDING;
+      this.contentWidth = width - PADDING * 2;
+      this.contentHeight = this.panelHeight - PADDING * 2;
+      this.draw((new Panel()).dimensions(width, height).position(x, y));
+      this.draw((new Sidebar(this.sidebarItem, this::closeToHud)).dimensions(width, Sidebar.HEIGHT).position(x, y));
       this.panel();
-      this.draw((new ImageTexture(Textures.LOGO_TEXT_BIG)).dimensions(180, 18).position(this.width - 180 - 20, this.height - 18 - 20));
    }
 
-   /** The sidebar's X: back to the HUD screen while in a world; otherwise just close. */
    private void closeToHud() {
       if (org.vexclient.common.provider.Providers.feature.world().hasWorld()) {
          org.vexclient.common.provider.Providers.vex.getClient().setScreen((VexScreen)(new org.vexclient.ui.screens.ShiftMenu()));

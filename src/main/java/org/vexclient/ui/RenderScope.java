@@ -1,14 +1,10 @@
 package org.vexclient.ui;
 
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import org.vexclient.common.ref.asset.IdentifierRef;
 import org.vexclient.common.ref.asset.SpriteRef;
 import org.vexclient.common.ref.game.ItemStackRef;
 import org.vexclient.common.ref.render.MatrixStackRef;
-import org.vexclient.ui.resources.SvgTexture;
+import org.vexclient.ui.resources.ShapeCache;
 
 public interface RenderScope {
    MatrixStackRef getMatrixStack();
@@ -20,16 +16,38 @@ public interface RenderScope {
    void drawRectangle(int var1, int var2, int var3, int var4, int var5);
 
    default void drawRoundedRectangle(int x, int y, int width, int height, int radius, int color) {
-      if (color != 0) {
-         this.drawTexture(this.getRoundedRectangle(width, height, radius), x, y, 0.0F, 0.0F, width, height, color);
+      if (color == 0 || width <= 0 || height <= 0) {
+         return;
+      }
+      radius = Math.min(radius, Math.min(width, height) / 2);
+      if (radius <= 0) {
+         this.drawRectangle(x, y, width, height, color);
+         return;
+      }
+      IdentifierRef mask = ShapeCache.roundedRect(width, height, radius, 0);
+      if (mask != null) {
+         this.drawTexture(mask, x, y, 0.0F, 0.0F, width, height, color);
+      } else {
+         this.drawRectangle(x, y, width, height, color);
       }
    }
 
    default IdentifierRef getRoundedRectangle(int width, int height, int radius) {
-      radius = Math.min(radius, width / 2);
-      radius = Math.min(radius, height / 2);
-      String rect = String.format("<rect width='%d' height='%d' rx='%d' ry='%d' fill='white'/>", width, height, radius, radius);
-      return this.getSvgShape(rect, "rounded_" + width + "_" + height + "_" + radius, width, height);
+      IdentifierRef mask = ShapeCache.roundedRect(width, height, radius, 0);
+      return mask != null ? mask : ShapeCache.square();
+   }
+
+   default void drawTopRoundedRectangle(int x, int y, int width, int height, int radius, int color) {
+      if (color == 0 || width <= 0 || height <= 0) {
+         return;
+      }
+      radius = Math.min(radius, Math.min(width, height) / 2);
+      IdentifierRef mask = ShapeCache.topRoundedRect(width, height, radius);
+      if (mask != null) {
+         this.drawTexture(mask, x, y, 0.0F, 0.0F, width, height, color);
+      } else {
+         this.drawRectangle(x, y, width, height, color);
+      }
    }
 
    default void drawGlass(int x, int y, int width, int height, int radius, int blur) {
@@ -48,14 +66,18 @@ public interface RenderScope {
    }
 
    default void drawRoundedBorder(int x, int y, int width, int height, int radius, int thickness, int color) {
-      if (color != 0 && thickness > 0) {
-         radius = Math.min(radius, width / 2);
-         radius = Math.min(radius, height / 2);
-         thickness = Math.min(thickness, Math.min(width, height) / 2);
-         float inset = (float)thickness / 2.0F;
-         float innerRadius = Math.max(0.0F, (float)radius - inset);
-         String rect = String.format(Locale.ROOT, "<rect x='%.1f' y='%.1f' width='%.1f' height='%.1f' rx='%.1f' ry='%.1f' fill='none' stroke='white' stroke-width='%d'/>", inset, inset, (float)width - (float)thickness, (float)height - (float)thickness, innerRadius, innerRadius, thickness);
-         this.drawSvgShape(rect, "rounded_border_" + width + "_" + height + "_" + radius + "_" + thickness, x, y, width, height, color);
+      if (color == 0 || thickness <= 0 || width <= 0 || height <= 0) {
+         return;
+      }
+      radius = Math.min(radius, Math.min(width, height) / 2);
+      thickness = Math.min(thickness, Math.min(width, height) / 2);
+      if (radius <= 0) {
+         this.drawBorder(x, y, width, height, color);
+         return;
+      }
+      IdentifierRef mask = ShapeCache.roundedRect(width, height, radius, thickness);
+      if (mask != null) {
+         this.drawTexture(mask, x, y, 0.0F, 0.0F, width, height, color);
       }
    }
 
@@ -64,14 +86,18 @@ public interface RenderScope {
       this.drawRoundedBorder(x, y, width, height, radius, thickness, border);
    }
 
-   private void drawSvgShape(String shape, String cacheKey, int x, int y, int width, int height, int color) {
-      this.drawTexture(this.getSvgShape(shape, cacheKey, width, height), x, y, 0.0F, 0.0F, width, height, color);
-   }
-
-   private IdentifierRef getSvgShape(String shape, String cacheKey, int width, int height) {
-      String svg = String.format("<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d'>%s</svg>", width, height, shape);
-      InputStream svgStream = new ByteArrayInputStream(svg.getBytes(StandardCharsets.UTF_8));
-      return SvgTexture.getSvg(svgStream, IdentifierRef.ofVex("textures/gui/tmp_rect/" + cacheKey), width * 4, height * 4);
+   default void drawProgressBar(int x, int y, int width, int height, int radius, int track, int fill, float progress) {
+      if (width <= 0 || height <= 0) {
+         return;
+      }
+      this.drawRoundedRectangle(x, y, width, height, radius, track);
+      float clamped = Math.max(0.0F, Math.min(1.0F, progress));
+      int filled = Math.round((float)width * clamped);
+      if (filled <= 0 || fill == 0) {
+         return;
+      }
+      // The fill is its own rounded bar, at least as wide as it is tall so its ends stay round.
+      this.drawRoundedRectangle(x, y, Math.min(width, Math.max(filled, height)), height, radius, fill);
    }
 
    void drawBorder(int var1, int var2, int var3, int var4, int var5);
