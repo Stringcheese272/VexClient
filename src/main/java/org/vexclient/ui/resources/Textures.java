@@ -22,6 +22,14 @@ public class Textures {
    public static final IdentifierRef ICON_CLOSE = IdentifierRef.ofVex("textures/gui/components/close.svg");
    public static final IdentifierRef ICON_SEARCH = IdentifierRef.ofVex("textures/gui/components/search.svg");
    public static final IdentifierRef ICON_SLIDERS = IdentifierRef.ofVex("textures/gui/components/sliders.svg");
+   public static final IdentifierRef ICON_CLIPS = IdentifierRef.ofVex("textures/gui/components/clips.svg");
+   public static final IdentifierRef ICON_FOLDER = IdentifierRef.ofVex("textures/gui/components/folder.svg");
+   public static final IdentifierRef ICON_TRASH = IdentifierRef.ofVex("textures/gui/components/trash.svg");
+   public static final IdentifierRef ICON_EXTERNAL = IdentifierRef.ofVex("textures/gui/components/external.svg");
+   public static final IdentifierRef ICON_VOLUME = IdentifierRef.ofVex("textures/gui/components/volume.svg");
+   public static final IdentifierRef ICON_PENCIL = IdentifierRef.ofVex("textures/gui/components/pencil.svg");
+   public static final IdentifierRef ICON_STAR = IdentifierRef.ofVex("textures/gui/components/star.svg");
+   public static final IdentifierRef ICON_STAR_FILLED = IdentifierRef.ofVex("textures/gui/components/star_filled.svg");
    public static final IdentifierRef ICON_PALETTE = IdentifierRef.ofVex("textures/gui/components/palette.svg");
    public static final IdentifierRef ICON_ANIMATIONS = IdentifierRef.ofVex("textures/gui/components/animations.svg");
    public static final IdentifierRef ICON_RESET = IdentifierRef.ofVex("textures/gui/components/reset.svg");

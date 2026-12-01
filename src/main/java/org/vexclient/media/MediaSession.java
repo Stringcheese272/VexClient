@@ -38,6 +38,11 @@ public final class MediaSession {
    private static final long TOGGLE_GRACE_MS = 1500L;
    /** The play state the last click asked for, kept until the player agrees or the grace time runs out. */
    private static volatile Boolean expectedPlaying;
+   /** After a seek: where the song should be, until the player reports something close to it. */
+   private static final long SEEK_GRACE_MS = 2500L;
+   private static volatile long expectedPosition = -1L;
+   private static volatile long expectedPositionAt;
+   private static volatile long expectedPositionUntil;
    private static volatile long expectedUntil;
    private static Thread worker;
    private static Process process;
@@ -82,12 +87,28 @@ public final class MediaSession {
       }
    }
 
+   /** A freshly polled track, unless it still shows the position from before a seek. */
+   private static Track settlePosition(Track polled) {
+      long expected = expectedPosition;
+      if (expected < 0 || polled == null) {
+         return polled;
+      }
+      long now = System.currentTimeMillis();
+      long shouldBe = expected + (polled.playing() ? now - expectedPositionAt : 0L);
+      if (now > expectedPositionUntil || Math.abs(polled.position() - shouldBe) < 1500L) {
+         expectedPosition = -1L;
+         return polled;
+      }
+      return new Track(polled.title(), polled.artist(), polled.app(), polled.playing(), shouldBe, polled.durationMs(), now, polled.art());
+   }
+
    private static Track withPlaying(Track track, boolean playing) {
       return new Track(track.title(), track.artist(), track.app(), playing, track.position(), track.durationMs(), System.currentTimeMillis(), track.art());
    }
 
    /** A freshly polled track, unless it contradicts a play/pause click the player hasn't caught up with yet. */
    private static Track settle(Track polled) {
+      polled = settlePosition(polled);
       Boolean expected = expectedPlaying;
       if (expected == null || polled == null) {
          return polled;
@@ -101,6 +122,21 @@ public final class MediaSession {
 
    public static void next() {
       command("next");
+   }
+
+   /** Jumps to this point in the current song (milliseconds). */
+   public static void seek(long positionMs) {
+      Track track = current;
+      if (track == null) {
+         return;
+      }
+      long target = track.durationMs() > 0 ? Math.max(0, Math.min(positionMs, track.durationMs())) : Math.max(0, positionMs);
+      command("seek " + target);
+      // Show the new position straight away; players can take a moment to report it.
+      expectedPosition = target;
+      expectedPositionAt = System.currentTimeMillis();
+      expectedPositionUntil = expectedPositionAt + SEEK_GRACE_MS;
+      current = new Track(track.title(), track.artist(), track.app(), track.playing(), target, track.durationMs(), expectedPositionAt, track.art());
    }
 
    public static void previous() {
