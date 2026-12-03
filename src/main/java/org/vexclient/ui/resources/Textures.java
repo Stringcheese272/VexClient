@@ -22,6 +22,10 @@ public class Textures {
    public static final IdentifierRef ICON_CLOSE = IdentifierRef.ofVex("textures/gui/components/close.svg");
    public static final IdentifierRef ICON_SEARCH = IdentifierRef.ofVex("textures/gui/components/search.svg");
    public static final IdentifierRef ICON_SLIDERS = IdentifierRef.ofVex("textures/gui/components/sliders.svg");
+   public static final IdentifierRef ICON_COIN = IdentifierRef.ofVex("textures/gui/components/coin.svg");
+   public static final IdentifierRef ICON_COSMETICS = IdentifierRef.ofVex("textures/gui/components/cosmetics.svg");
+   /** The Vex coin in full colour (a picture, not an icon to tint). */
+   public static final IdentifierRef COIN_IMAGE = IdentifierRef.ofVex("textures/gui/coin.png");
    public static final IdentifierRef ICON_CLIPS = IdentifierRef.ofVex("textures/gui/components/clips.svg");
    public static final IdentifierRef ICON_FOLDER = IdentifierRef.ofVex("textures/gui/components/folder.svg");
    public static final IdentifierRef ICON_TRASH = IdentifierRef.ofVex("textures/gui/components/trash.svg");
@@ -37,6 +41,7 @@ public class Textures {
    public static final IdentifierRef ICON_CHEVRON_RIGHT = IdentifierRef.ofVex("textures/gui/components/chevron_right.svg");
    public static final IdentifierRef ICON_CHEVRON_DOWN = IdentifierRef.ofVex("textures/gui/components/chevron_down.svg");
    public static final IdentifierRef ICON_CHECK = IdentifierRef.ofVex("textures/gui/components/check.svg");
+   public static final IdentifierRef ICON_LOCK = IdentifierRef.ofVex("textures/gui/components/lock.svg");
    public static final IdentifierRef LOGO = IdentifierRef.ofVex("textures/logo/logo.png");
    public static final IdentifierRef LOGO_TEXT = IdentifierRef.ofVex("textures/logo/text.png");
    public static final IdentifierRef LOGO_TEXT_BIG = IdentifierRef.ofVex("textures/logo/text_big.png");

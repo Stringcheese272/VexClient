@@ -55,6 +55,12 @@ public class SvgTexture {
       return baked;
    }
 
+   /** An icon for a box of this size in menu units, baked at the screen's real resolution. */
+   public static IdentifierRef getSharpSvg(IdentifierRef svgImage, int width, int height) {
+      float d = Density.bake();
+      return getSvg(svgImage, Math.max(1, Math.round(width * d)), Math.max(1, Math.round(height * d)));
+   }
+
    public static IdentifierRef getSvg(IdentifierRef svgImage, int width, int height) {
       IdentifierRef output = IdentifierRef.of(svgImage.toString().replaceAll("\\.svg$", width + "_" + height + ".png"));
       if (svgCache.contains(output)) {
