@@ -70,6 +70,7 @@ public abstract class VexScreen {
       ElementRenderer.render(new ArrayList(this.elements), elapsed, renderScope, mouseX, mouseY);
       Popup.render(renderScope, elapsed, mouseX, mouseY);
       renderScope.getMatrixStack().pop();
+      Toasts.render(renderScope, this.provider.getWidth(), 6);
    }
 
    public boolean mouseClicked(double mouseX, double mouseY, int button) {
