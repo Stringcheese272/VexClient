@@ -1,5 +1,8 @@
 package org.vexclient.impl.ui;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -104,6 +107,13 @@ public class RenderScopeImpl implements RenderScope {
       }
    }
 
+   /** Real screen pixels per unit at the current transform (it already includes the menu scale). */
+   private float pixelsPerUnit() {
+      float guiToScreen = (float)VexClient.client.getWindow().getWidth() / (float)Math.max(1, VexClient.client.getWindow().getGuiScaledWidth());
+      float sx = (float)Math.sqrt(this.matrices.stack.m00 * this.matrices.stack.m00 + this.matrices.stack.m01 * this.matrices.stack.m01);
+      return sx * guiToScreen;
+   }
+
    public void drawText(String text, int x, int y, int font, int color) {
       this.drawText(1.0F, text, x, y, font, color);
    }
@@ -121,7 +131,7 @@ public class RenderScopeImpl implements RenderScope {
             this.matrices.push();
             this.matrices.translate((float)x, (float)(y + lineIndex * Fonts.getHeight()));
             this.matrices.scale(scale, scale);
-            this.state.addText(new GuiTextRenderState(VexClient.client.font, ((Component)Fonts.setFont(line, font)).getVisualOrderText(), new Matrix3x2f(this.matrices.stack), 0, font == 0 ? 1 : 8, finalColor, 0, false, false, this.scissorStack.peekLast()));
+            this.state.addText(new GuiTextRenderState(VexClient.client.font, ((Component)(font == 0 ? Fonts.setFont(line, font) : Fonts.setSizedFont(line, font, this.pixelsPerUnit()))).getVisualOrderText(), new Matrix3x2f(this.matrices.stack), 0, font == 0 ? 1 : 8, finalColor, 0, false, false, this.scissorStack.peekLast()));
             this.matrices.pop();
             ++lineIndex;
          }
@@ -167,16 +177,27 @@ public class RenderScopeImpl implements RenderScope {
       this.drawTexturedQuad((Identifier)(Object)sprite, x, x + width, y, y + height, (u + 0.0F) / (float)textureWidth, (u + (float)regionWidth) / (float)textureWidth, (v + 0.0F) / (float)textureHeight, (v + (float)regionHeight) / (float)textureHeight, color);
    }
 
+   /**
+    * VexClient's own images (icons, shapes, the coin) are smooth artwork: sample them smoothly so they
+    * stay clean at any size. Minecraft's textures and pixel art (skins, capes, item atlases) stay sharp-edged.
+    */
+   private static GpuSampler samplerFor(Identifier sprite, AbstractTexture texture) {
+      if ("vexclient".equals(sprite.getNamespace()) && !sprite.getPath().startsWith("textures/capes/")) {
+         return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+      }
+      return texture.getSampler();
+   }
+
    private void drawTexturedQuad(Identifier sprite, int x1, int x2, int y1, int y2, float u1, float u2, float v1, float v2, int color) {
       if (color != 0) {
          color = this.getColor(color);
          if (sprite.getPath().endsWith(".svg")) {
-            sprite = (Identifier)(Object)SvgTexture.getSvg((IdentifierRef)(Object)sprite, (x2 - x1) * 2, (y2 - y1) * 2);
+            sprite = (Identifier)(Object)SvgTexture.getSharpSvg((IdentifierRef)(Object)sprite, x2 - x1, y2 - y1);
          }
 
          GpuTextureView gpuTextureView = VexClient.client.getTextureManager().getTexture(sprite).getTextureView();
          AbstractTexture abstractTexture = VexClient.client.getTextureManager().getTexture(sprite);
-         this.state.addGuiElement(new BlitRenderState(RenderPipelines.GUI_TEXTURED, TextureSetup.singleTexture(gpuTextureView, abstractTexture.getSampler()), new Matrix3x2f(this.matrices.stack), x1, y1, x2, y2, u1, u2, v1, v2, color, this.scissorStack.peekLast()));
+         this.state.addGuiElement(new BlitRenderState(RenderPipelines.GUI_TEXTURED, TextureSetup.singleTexture(gpuTextureView, samplerFor(sprite, abstractTexture)), new Matrix3x2f(this.matrices.stack), x1, y1, x2, y2, u1, u2, v1, v2, color, this.scissorStack.peekLast()));
       }
    }
 

@@ -115,6 +115,17 @@ public class Scroll extends Element {
 
    }
 
+   /** How far down the list is scrolled (where it is heading, if it is still gliding). */
+   public double position() {
+      return this.target;
+   }
+
+   /** Puts the list back at a position, e.g. after it was rebuilt. Held within range when it is next drawn. */
+   public void jumpTo(double value) {
+      this.scroll = Math.max(0.0, value);
+      this.target = this.scroll;
+   }
+
    /** Jumps straight to a position, as when dragging the scrollbar. */
    private void setScroll(double value) {
       this.scroll = this.clamp(value);
