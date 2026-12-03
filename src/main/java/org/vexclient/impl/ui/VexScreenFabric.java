@@ -42,6 +42,7 @@ public class VexScreenFabric extends Screen implements VexScreen.ScreenProvider 
 
       long elapsed = Duration.between(this.screen.start, Instant.now()).toMillis();
       this.screen.updateScale();
+      org.vexclient.ui.resources.Density.set(this.screen.scale * (float)this.minecraft.getWindow().getWidth() / (float)Math.max(1, this.minecraft.getWindow().getGuiScaledWidth()));
       mouseX = (int)((float)mouseX / this.screen.scale);
       mouseY = (int)((float)mouseY / this.screen.scale);
       RenderScope renderScope = new RenderScopeImpl(context);

@@ -53,8 +53,7 @@ public class VexProviderImpl implements VexProvider {
    }
 
    public void showWarning(String title, String message) {
-      Minecraft client = Minecraft.getInstance();
-      client.execute(() -> SystemToast.add(org.vexclient.impl.compat.McCompat.toastManager(), WARNING_TOAST, Component.literal(title), Component.literal(message)));
+      org.vexclient.ui.Toasts.info(title, message);
    }
 
    public void registerBufferedImageTexture(IdentifierRef i, BufferedImage bi) {
