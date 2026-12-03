@@ -144,7 +144,10 @@ public class ServiceClient {
          }
 
          try {
-            myRole = roleFrom(c.request("auth_verify", null, REQUEST_TIMEOUT).get());
+            JsonNode me = c.request("auth_verify", null, REQUEST_TIMEOUT).get();
+            myRole = roleFrom(me);
+            myCape = capeFrom(me);
+            myMe = me;
          } catch (ExecutionException e) {
             c.close();
             Providers.vex.logError("Authentication failed: " + rootMessage(e));
@@ -156,17 +159,20 @@ public class ServiceClient {
       }
 
       VexPlayer.clear();
-      VexPlayer.set(new VexPlayer(playerUuid, username, myRole));
+      VexPlayer.set(playerFrom(playerUuid, username, myRole, myMe));
       // Another user came into view and announced themselves.
       c.onNotification("player", data -> {
          if (data != null) {
             try {
                String role = data.hasNonNull("role") ? roleFrom(data) : roleFrom(data.path("player"));
-               VexPlayer.set(new VexPlayer(UUID.fromString(data.path("uuid").asText()), data.path("name").asText(), role));
+               VexPlayer.set(playerFrom(UUID.fromString(data.path("uuid").asText()), data.path("name").asText(), role, data.path("player")));
             } catch (IllegalArgumentException ignored) {
             }
          }
       });
+
+      // New cosmetics were put on the website: fetch them now rather than at the next launch.
+      c.onNotification("cosmetics", data -> org.vexclient.impl.cosmetics.CosmeticAssets.changed());
 
       if (stopping) {
          c.close();
@@ -174,6 +180,8 @@ public class ServiceClient {
       }
 
       connection = c;
+      // (Re)connected, often after the server restarted for new items: see if there are new cosmetics.
+      org.vexclient.impl.cosmetics.CosmeticAssets.changed();
       c.onClose(() -> onDisconnected(c));
       return ConnectResult.CONNECTED;
    }
@@ -229,7 +237,7 @@ public class ServiceClient {
       }
 
       JsonNode result = c.request("get_player", uuid.toString(), REQUEST_TIMEOUT).join();
-      return result == null || result.isNull() ? null : new VexPlayer(uuid, name, roleFrom(result));
+      return result == null || result.isNull() ? null : playerFrom(uuid, name, roleFrom(result), result);
    }
 
    /** The role in a player payload from the server ("owner", "dev"), or null for none. */
@@ -241,5 +249,31 @@ public class ServiceClient {
       return role.isEmpty() ? null : role;
    }
 
+   /** The cape in a player payload ("vexplus_gold" and so on), or null for none. */
+   private static String capeFrom(JsonNode payload) {
+      if (payload == null || !payload.hasNonNull("cape")) {
+         return null;
+      }
+      String cape = payload.get("cape").asText();
+      return cape.matches("[a-z0-9_]{1,64}") ? cape : null;
+   }
+
+   /** A player from a payload: role, cape, hat, wings and pets (pet: left shoulder, pet2: right). */
+   private static VexPlayer playerFrom(UUID uuid, String name, String role, JsonNode payload) {
+      return new VexPlayer(uuid, name, role, capeFrom(payload), idFrom(payload, "hat"), idFrom(payload, "wings"), idFrom(payload, "pet"), idFrom(payload, "pet2"));
+   }
+
+   /** A cosmetic id in a payload field, or null for none. */
+   private static String idFrom(JsonNode payload, String field) {
+      if (payload == null || !payload.hasNonNull(field) || !payload.get(field).isTextual()) {
+         return null;
+      }
+      String id = payload.get(field).asText();
+      // A colour the player picked may follow: "hat_hair_bow#ff4fa0".
+      return id.matches("[a-z0-9_]{1,64}(#[0-9a-f]{6})?") ? id : null;
+   }
+
+   private static volatile JsonNode myMe;
    private static volatile String myRole;
+   private static volatile String myCape;
 }

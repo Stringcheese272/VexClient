@@ -112,13 +112,15 @@ public final class ShapeCache {
    }
 
    private static IdentifierRef bake(String key, String svg, int width, int height) {
+      // Drawn at the screen's real pixel density (smoothly filtered when drawn), so edges are
+      // anti-aliased 1:1 instead of being a 4x image squashed with nearest-pixel sampling.
+      float factor = Math.min(Math.min((float)DETAIL, Density.bake()), (float)MAX_EDGE / (float)Math.max(width, height));
+      key = key + "@" + factor;
       Entry cached = CACHE.get(key);
       if (cached != null) {
          return cached.id;
       }
 
-      // Drawn at 4x detail (like before) so thin bars and small corners stay crisp when scaled up.
-      float factor = Math.min((float)DETAIL, (float)MAX_EDGE / (float)Math.max(width, height));
       int bakeWidth = Math.max(1, Math.round((float)width * factor));
       int bakeHeight = Math.max(1, Math.round((float)height * factor));
 
