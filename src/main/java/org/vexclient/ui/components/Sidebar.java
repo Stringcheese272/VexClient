@@ -21,6 +21,7 @@ public class Sidebar extends Element {
    public static final int MUSIC = 2;
    public static final int PROFILES = 3;
    public static final int CLIPS = 4;
+   public static final int COSMETICS = 5;
    private static final int ICON = 16;
    private static final int TAB_HEIGHT = 32;
    private static final int TAB_PADDING = 12;
@@ -39,7 +40,8 @@ public class Sidebar extends Element {
          new Item("Settings", Textures.ICON_SETTINGS, () -> Providers.vex.getClient().setScreen((VexScreen)(new ClientSettings()))),
          new Item("Music", Textures.ICON_MUSIC, () -> Providers.vex.getClient().setScreen((VexScreen)(new org.vexclient.ui.screens.MusicScreen()))),
          new Item("Profiles", Textures.ICON_PROFILES, () -> Providers.vex.getClient().setScreen((VexScreen)org.vexclient.ui.screens.ProfilesScreen.open())),
-         new Item("Clips", Textures.ICON_CLIPS, () -> Providers.vex.getClient().setScreen((VexScreen)org.vexclient.ui.screens.ClipsScreen.open()))
+         new Item("Clips", Textures.ICON_CLIPS, () -> Providers.vex.getClient().setScreen((VexScreen)org.vexclient.ui.screens.ClipsScreen.open())),
+         new Item("Locker", Textures.ICON_COSMETICS, () -> Providers.vex.getClient().setScreen((VexScreen)org.vexclient.ui.screens.CosmeticsScreen.open()))
       };
       this.active = active;
       this.onClose = onClose;

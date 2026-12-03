@@ -10,6 +10,12 @@ import org.vexclient.ui.resources.Fonts;
 public abstract class Input extends Element {
    String text = "";
    public int cursorPosition = 0;
+
+   /** Puts text in the box (cursor at the end), without calling its change handler. */
+   public void setText(String value) {
+      this.text = value == null ? "" : value;
+      this.cursorPosition = this.text.length();
+   }
    protected float textScale = 0.68F;
    protected int textX = 10;
 

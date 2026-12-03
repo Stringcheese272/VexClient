@@ -60,6 +60,10 @@ public class RenderMixin {
          }
 
          org.vexclient.clips.Clips.renderIndicator(scope, VexClient.client.getWindow().getGuiScaledWidth());
+         // Over a VexClient menu the menu draws the notifications itself, on top.
+         if (!(Screens.current() instanceof VexScreenFabric)) {
+            org.vexclient.ui.Toasts.render(scope, VexClient.client.getWindow().getGuiScaledWidth(), 24); // below the clip REC badge
+         }
 
       }
    }

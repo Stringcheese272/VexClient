@@ -49,6 +49,7 @@ public class VexClient implements ModInitializer {
 
       });
       KeyInputHandler.register();
+      org.vexclient.impl.cosmetics.CosmeticAssets.start();
       ServiceClient.initialize();
    }
 }
