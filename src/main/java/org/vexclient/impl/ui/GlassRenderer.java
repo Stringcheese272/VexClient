@@ -61,7 +61,7 @@ public final class GlassRenderer {
 
    public static TextureSetup textures(AbstractTexture mask, int blur) {
       GpuTextureView backdrop = ((com.mojang.blaze3d.pipeline.TextureTarget)BACKDROPS.get(blur)).getColorTextureView();
-      return TextureSetup.doubleTexture(mask.getTextureView(), mask.getSampler(), backdrop, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+      return TextureSetup.doubleTexture(mask.getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR), backdrop, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
    }
 
    private static void release(int kept) {

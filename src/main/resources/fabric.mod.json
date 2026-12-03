@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "vexclient",
-  "version": "1.0+1.21.11",
+  "version": "1.1+1.21.11",
   "name": "VexClient",
   "description": "VexClient - a Minecraft client",
   "authors": [

@@ -82,8 +82,6 @@ public class ProfilesScreen extends PanelScreen {
          case DISCOVER -> y = this.drawDiscover(x, y, width);
       }
 
-      // Status line at the bottom: what just happened, or why it didn't.
-      this.draw((new Label(() -> busy ? "Working..." : status, 0.6F, Theme::getBodyFont, () -> statusIsError ? 0xFFFF6B6B : Theme.ACCENT.value)).position(x, this.contentY + this.contentHeight - 12));
       if (mine == null && section == Section.MINE || discovered == null && section == Section.DISCOVER) {
          this.loadSection();
       }
@@ -318,9 +316,15 @@ public class ProfilesScreen extends PanelScreen {
       this.init();
    }
 
+   /** What just happened, or why it didn't: a notification with a ding. */
    private void setStatus(String message, boolean error) {
       status = message;
       statusIsError = error;
+      if (error) {
+         org.vexclient.ui.Toasts.error("Profiles", message);
+      } else {
+         org.vexclient.ui.Toasts.success("Profiles", message);
+      }
    }
 
    private Scroll list(int x, int y, int width) {
