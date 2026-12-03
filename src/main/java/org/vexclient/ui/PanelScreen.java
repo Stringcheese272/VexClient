@@ -24,7 +24,7 @@ public abstract class PanelScreen extends VexScreen {
    }
 
    public final void ui() {
-      int width = Math.min(MAX_WIDTH, this.width - MARGIN * 2);
+      int width = Math.min(this.maxPanelWidth(), this.width - this.panelMargin() * 2);
       int height = Math.min(MAX_HEIGHT + Sidebar.HEIGHT, this.height - MARGIN * 2);
       int x = (this.width - width) / 2;
       int y = (this.height - height) / 2;
@@ -50,6 +50,16 @@ public abstract class PanelScreen extends VexScreen {
    }
 
    protected abstract void panel();
+
+   /** How wide the panel may get (menu units). A screen with more to show can allow more. */
+   protected int maxPanelWidth() {
+      return MAX_WIDTH;
+   }
+
+   /** The space kept free left and right of the panel when the window is narrow. */
+   protected int panelMargin() {
+      return MARGIN;
+   }
 
    protected static int scrollWidth(int width) {
       return width + 14;
