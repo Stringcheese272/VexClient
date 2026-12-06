@@ -26,6 +26,7 @@ public abstract class CosmeticRendererMixin {
       method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
       at = @At("TAIL"))
    private void vex$outfit(Avatar entity, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+      org.vexclient.mod.mods.NoArmorMod.strip(entity, state);
       CosmeticHolder holder = (CosmeticHolder)state;
       if (entity instanceof Player player) {
          VexPlayer vex = VexPlayer.get(player.getName().getString(), player.getUUID());

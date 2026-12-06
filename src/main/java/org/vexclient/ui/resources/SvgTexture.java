@@ -7,13 +7,19 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.net.URI;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import org.vexclient.common.provider.Providers;
 import org.vexclient.common.ref.asset.IdentifierRef;
 
 public class SvgTexture {
    private static final Set<IdentifierRef> svgCache = new HashSet<>();
+   /** Icon + size -> its baked texture, so drawing a known icon costs one lookup instead of a regex and a new id. */
+   private static final Map<String, IdentifierRef> BAKED = new HashMap<>();
+   /** Stands for an icon that failed to load, so it isn't retried (and logged) every frame. */
+   private static final IdentifierRef FAILED = IdentifierRef.ofVex("textures/gui/missing_svg");
 
    private static BufferedImage renderSvg(InputStream svgStream, int width, int height) throws Exception {
       SVGUniverse universe = new SVGUniverse();
@@ -62,15 +68,23 @@ public class SvgTexture {
    }
 
    public static IdentifierRef getSvg(IdentifierRef svgImage, int width, int height) {
-      IdentifierRef output = IdentifierRef.of(svgImage.toString().replaceAll("\\.svg$", width + "_" + height + ".png"));
-      if (svgCache.contains(output)) {
-         return output;
+      String key = svgImage.toString() + '@' + width + 'x' + height;
+      IdentifierRef known = BAKED.get(key);
+      if (known != null) {
+         return known == FAILED ? null : known;
       }
+      IdentifierRef output = IdentifierRef.of(svgImage.toString().replaceAll("\\.svg$", width + "_" + height + ".png"));
+      IdentifierRef result;
       try (InputStream svgStream = Providers.vex.getClient().getResource(svgImage)) {
-         return getSvg(svgStream, output, width, height);
+         result = getSvg(svgStream, output, width, height);
       } catch (Exception e) {
          e.printStackTrace();
-         return null;
+         result = null;
       }
+      if (BAKED.size() > 4096) {
+         BAKED.clear();
+      }
+      BAKED.put(key, result == null ? FAILED : result);
+      return result;
    }
 }

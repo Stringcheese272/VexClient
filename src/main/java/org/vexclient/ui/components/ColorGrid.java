@@ -30,7 +30,7 @@ public final class ColorGrid {
             int x = i % 2 * (tileWidth + 8);
             int tileY = y + i / 2 * 56;
             ColorInput input = new ColorInput(color);
-            scroll.draw((new Tile((String)entry.getKey(), tileWidth, input.width)).position(x, tileY));
+            scroll.draw((new Tile(Property.shownName((String)entry.getKey(), color), tileWidth, input.width)).position(x, tileY));
             scroll.draw(input.position(x + tileWidth - 8 - input.width, tileY + (48 - input.height) / 2));
             ++i;
          }

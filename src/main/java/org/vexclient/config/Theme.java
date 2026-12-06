@@ -30,13 +30,14 @@ public class Theme {
 
    public static void init(ConfigManager parent) {
       config = new ConfigManager(parent, "UI Style");
-      config.property("Background", BACKGROUND, "Panels and screens");
-      config.property("Foreground", FOREGROUND, "Text");
-      config.property("Primary", PRIMARY, "Buttons and cards");
-      config.property("Primary Foreground", PRIMARY_FG, "Text on buttons and cards");
-      config.property("Accent", ACCENT, "Selected and enabled items");
-      config.property("Accent Foreground", ACCENT_FG, "Text on the accent color");
-      config.property("Scrollbar Color", SCROLL, "The scrollbar's handle");
+      // Saved under their old names (so nobody's colors reset); shown as what they color.
+      config.property("Background", BACKGROUND, "Panels and screens").label = "Menu background";
+      config.property("Foreground", FOREGROUND, "Text").label = "Text";
+      config.property("Primary", PRIMARY, "Buttons and cards").label = "Buttons & cards";
+      config.property("Primary Foreground", PRIMARY_FG, "Text on buttons and cards").label = "Button text";
+      config.property("Accent", ACCENT, "Selected and enabled items").label = "Selected & on";
+      config.property("Accent Foreground", ACCENT_FG, "Text on the accent color").label = "Selected text";
+      config.property("Scrollbar Color", SCROLL, "The scrollbar's handle").label = "Scrollbar";
       config.property("Background Radius", BG_RADIUS, "Corner rounding of panels");
       config.property("Widget Radius", WIDGET_RADIUS, "Corner rounding of buttons and cards");
       config.property("Font", FONT, "Font of every VexClient screen");
