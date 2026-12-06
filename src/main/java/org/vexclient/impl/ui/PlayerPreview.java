@@ -89,7 +89,7 @@ public final class PlayerPreview {
          return;
       }
       ClientAsset.Texture capeTexture = cape == null || cape.isEmpty() ? null
-         : new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("vexclient", "capes/" + cape));
+         : new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("vexclient", org.vexclient.impl.cosmetics.VexCapes.texture(cape)));
 
       AvatarRenderState state = new AvatarRenderState();
       state.skin = new PlayerSkin(base.body(), capeTexture, null, base.model(), base.secure());

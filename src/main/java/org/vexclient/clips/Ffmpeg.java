@@ -297,11 +297,13 @@ public final class Ffmpeg {
       if (encoder.endsWith("_nvenc")) {
          args.addAll(List.of("-preset", "p4", "-tune", "ll", "-rc", "vbr"));
       } else if (encoder.endsWith("_amf")) {
-         args.addAll(List.of("-usage", "lowlatency", "-quality", "balanced", "-rc", "vbr_peak"));
+         args.addAll(List.of("-usage", "lowlatency", "-quality", "speed", "-rc", "vbr_peak"));
       } else if (encoder.endsWith("_qsv")) {
          args.addAll(List.of("-preset", "veryfast"));
       } else {
-         args.addAll(List.of("-preset", "veryfast", "-tune", "zerolatency"));
+         // On the CPU, leave most of the cores to the game: a lighter preset and a cap on threads.
+         int threads = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() / 3));
+         args.addAll(List.of("-preset", "superfast", "-tune", "zerolatency", "-threads", String.valueOf(threads)));
       }
       if (encoder.startsWith("hevc") || encoder.equals("libx265")) {
          args.addAll(List.of("-tag:v", "hvc1"));

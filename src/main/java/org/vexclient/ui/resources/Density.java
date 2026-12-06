@@ -21,8 +21,8 @@ public final class Density {
       return value;
    }
 
-   /** The density rounded up to the next half, between 1 and 4, so few sizes get baked. */
+   /** The density rounded up to the next quarter, between 1 and 6 (4K), so shapes and icons are baked close to 1:1. */
    public static float bake() {
-      return Math.min(4.0F, Math.max(1.0F, (float)Math.ceil(value * 2.0F) / 2.0F));
+      return Math.min(6.0F, Math.max(1.0F, (float)Math.ceil(value * 4.0F) / 4.0F));
    }
 }
