@@ -46,7 +46,7 @@ public final class PropertyList {
             } else {
                Element control = createControl(prop);
                if (control != null) {
-                  scroll.draw((new Row(name, prop.description, width, control.width)).position(0, y));
+                  scroll.draw((new Row(Property.shownName(name, prop), prop.description, width, control.width)).position(0, y));
                   scroll.draw(control.position(width - control.width, y + (56 - control.height) / 2));
                   y += 56;
                }
