@@ -9,14 +9,15 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.vexclient.common.provider.Providers;
 import org.vexclient.common.ref.asset.IdentifierRef;
 
 public final class ShapeCache {
    private static final int STEP = 2;
-   private static final int DETAIL = 4;
-   private static final int MAX_EDGE = 1024;
-   private static final long MAX_BYTES = 96L * 1024L * 1024L;
+   private static final int DETAIL = 6;
+   private static final int MAX_EDGE = 2048;
+   private static final long MAX_BYTES = 160L * 1024L * 1024L;
    private static final int MAX_ENTRIES = 192;
 
    private static final LinkedHashMap<String, Entry> CACHE = new LinkedHashMap<>(128, 0.75F, true);
@@ -53,18 +54,22 @@ public final class ShapeCache {
       thickness = thickness == 0 ? 0 : Math.max(1, thickness);
 
       String key = width + "x" + height + "x" + radius + "x" + thickness;
-      String shape;
-      if (thickness == 0) {
-         shape = String.format(Locale.ROOT, "<rect width='%d' height='%d' rx='%d' ry='%d' fill='white'/>", width, height, radius, radius);
-      } else {
-         float inset = (float)thickness / 2.0F;
-         float inner = Math.max(0.0F, (float)radius - inset);
-         shape = String.format(
-            Locale.ROOT,
-            "<rect x='%.1f' y='%.1f' width='%.1f' height='%.1f' rx='%.1f' ry='%.1f' fill='none' stroke='white' stroke-width='%d'/>",
-            inset, inset, (float)width - (float)thickness, (float)height - (float)thickness, inner, inner, thickness);
-      }
-      return bake(key, svg(shape, width, height), width, height);
+      final int w = width, h = height, r = radius, t = thickness;
+      // The SVG is only written when the shape isn't baked yet: building it every frame was a real cost.
+      return bake(key, () -> {
+         String shape;
+         if (t == 0) {
+            shape = String.format(Locale.ROOT, "<rect width='%d' height='%d' rx='%d' ry='%d' fill='white'/>", w, h, r, r);
+         } else {
+            float inset = (float)t / 2.0F;
+            float inner = Math.max(0.0F, (float)r - inset);
+            shape = String.format(
+               Locale.ROOT,
+               "<rect x='%.1f' y='%.1f' width='%.1f' height='%.1f' rx='%.1f' ry='%.1f' fill='none' stroke='white' stroke-width='%d'/>",
+               inset, inset, (float)w - (float)t, (float)h - (float)t, inner, inner, t);
+         }
+         return svg(shape, w, h);
+      }, width, height);
    }
 
    public static IdentifierRef topRoundedRect(int width, int height, int radius) {
@@ -79,11 +84,11 @@ public final class ShapeCache {
          return null;
       }
       String key = "top:" + width + "x" + height + "x" + radius;
-      String shape = String.format(
+      final int w = width, h = height, r = radius;
+      return bake(key, () -> svg(String.format(
          Locale.ROOT,
          "<path d='M %d 0 L %d 0 Q %d 0 %d %d L %d %d L 0 %d L 0 %d Q 0 0 %d 0 Z' fill='white'/>",
-         radius, width - radius, width, width, radius, width, height, height, radius, radius);
-      return bake(key, svg(shape, width, height), width, height);
+         r, w - r, w, w, r, w, h, h, r, r), w, h), width, height);
    }
 
    public static void tick() {
@@ -111,7 +116,7 @@ public final class ShapeCache {
       return String.format(Locale.ROOT, "<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d'>%s</svg>", width, height, shape);
    }
 
-   private static IdentifierRef bake(String key, String svg, int width, int height) {
+   private static IdentifierRef bake(String key, Supplier<String> svg, int width, int height) {
       // Drawn at the screen's real pixel density (smoothly filtered when drawn), so edges are
       // anti-aliased 1:1 instead of being a 4x image squashed with nearest-pixel sampling.
       float factor = Math.min(Math.min((float)DETAIL, Density.bake()), (float)MAX_EDGE / (float)Math.max(width, height));
@@ -125,7 +130,7 @@ public final class ShapeCache {
       int bakeHeight = Math.max(1, Math.round((float)height * factor));
 
       IdentifierRef id = IdentifierRef.ofVex("textures/gui/tmp_rect/mask_" + serial++);
-      InputStream stream = new ByteArrayInputStream(svg.getBytes(StandardCharsets.UTF_8));
+      InputStream stream = new ByteArrayInputStream(svg.get().getBytes(StandardCharsets.UTF_8));
       IdentifierRef baked = SvgTexture.bake(stream, id, bakeWidth, bakeHeight);
       if (baked == null) {
          return null;

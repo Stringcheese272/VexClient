@@ -6,6 +6,13 @@ import java.util.Map;
 public abstract class Property {
    public boolean isReset = false;
    public String description = "";
+   /** Name shown in settings, when it isn't the name the property is saved under; null shows that name. */
+   public String label;
+
+   /** The name to show for a property saved under this name. */
+   public static String shownName(String savedName, Property prop) {
+      return prop != null && prop.label != null ? prop.label : savedName;
+   }
 
    public static NamespaceProperty namespace(Map<String, Property> value) {
       return new NamespaceProperty(value);

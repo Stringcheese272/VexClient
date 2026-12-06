@@ -135,10 +135,10 @@ public final class ReplayBuffer {
       return true;
    }
 
-   /** A captured frame (RGBA, bottom row first) finished copying from the GPU. */
+   /** A captured frame (RGBA, bottom row first, already scaled to the output size on the GPU) finished copying. */
    public static void frameReady(ByteBuffer pixels, int width, int height, long timeNs) {
       Session s = session;
-      if (s == null || !s.alive || width != s.inWidth || height != s.inHeight) {
+      if (s == null || !s.alive || width != s.outWidth || height != s.outHeight) {
          return;
       }
       byte[] buffer = s.pool.poll();
@@ -196,7 +196,9 @@ public final class ReplayBuffer {
          int outW = (int)Math.round((double)width * outH / height);
          this.outWidth = outW & ~1;
          this.outHeight = outH & ~1;
-         this.frameBytes = width * height * 4;
+         // Frames arrive already scaled to the output size (the graphics card does it), so only
+         // those pixels are copied off the card, through the game and to ffmpeg.
+         this.frameBytes = this.outWidth * this.outHeight * 4;
          this.wrap = ClipConfig.length.value + 8;
          this.encoder = Ffmpeg.videoEncoder();
          this.dir = new File(Providers.vex.getClient().getRunDirectory(), "vexclient/replay");
@@ -206,11 +208,7 @@ public final class ReplayBuffer {
          this.server = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress());
          List<String> args = new ArrayList<>(List.of("-hide_banner", "-loglevel", "error", "-y",
             "-f", "matroska", "-i", "tcp://127.0.0.1:" + this.server.getLocalPort()));
-         String filter = "vflip";
-         if (this.outWidth != width || this.outHeight != height) {
-            filter += ",scale=" + this.outWidth + ":" + this.outHeight + ":flags=bicubic";
-         }
-         args.addAll(List.of("-vf", filter, "-fps_mode", "cfr", "-r", String.valueOf(this.fps)));
+         args.addAll(List.of("-vf", "vflip", "-fps_mode", "cfr", "-r", String.valueOf(this.fps)));
          args.addAll(Ffmpeg.encoderArgs(this.encoder, ClipConfig.bitrateKbps(this.outWidth, this.outHeight), this.fps));
          args.addAll(List.of("-force_key_frames", "expr:gte(t,n_forced*" + SEGMENT_SECONDS + ")",
             "-f", "segment", "-segment_time", String.valueOf(SEGMENT_SECONDS), "-segment_format", "mpegts",
@@ -268,7 +266,7 @@ public final class ReplayBuffer {
             s.setSendBufferSize(8 << 20);
             s.setTcpNoDelay(true);
             this.socket = s;
-            this.frames = new MkvFrameWriter(new java.io.BufferedOutputStream(s.getOutputStream(), 1 << 20), this.inWidth, this.inHeight);
+            this.frames = new MkvFrameWriter(new java.io.BufferedOutputStream(s.getOutputStream(), 1 << 20), this.outWidth, this.outHeight);
             while (this.alive) {
                Frame frame = this.queue.poll(250L, TimeUnit.MILLISECONDS);
                if (frame == null) {

@@ -18,9 +18,6 @@ import org.vexclient.client.player.VexPlayer;
  */
 @Mixin(AbstractClientPlayer.class)
 public abstract class VexCapeMixin {
-   /** The capes in this jar (assets/vexclient/textures/capes). */
-   @Unique
-   private static final Set<String> VEX_CAPES = Set.of("vexplus_gold", "vexplus_frost", "vexplus_midnight");
 
    @Inject(method = "getSkin", at = @At("RETURN"), cancellable = true)
    private void vex$cape(CallbackInfoReturnable<PlayerSkin> cir) {
@@ -30,10 +27,10 @@ public abstract class VexCapeMixin {
          return;
       }
       VexPlayer vex = VexPlayer.get(self.getName().getString(), self.getUUID());
-      if (vex == null || vex.cape == null || !VEX_CAPES.contains(vex.cape)) {
+      if (vex == null || !org.vexclient.impl.cosmetics.VexCapes.has(vex.cape)) {
          return;
       }
-      ClientAsset.Texture cape = new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("vexclient", "capes/" + vex.cape));
+      ClientAsset.Texture cape = new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("vexclient", org.vexclient.impl.cosmetics.VexCapes.texture(vex.cape)));
       cir.setReturnValue(new PlayerSkin(skin.body(), cape, skin.elytra() != null ? skin.elytra() : cape, skin.model(), skin.secure()));
    }
 }
