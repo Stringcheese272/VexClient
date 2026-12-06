@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "render.GameRendererMixin",
+    "render.InventoryScaleMixin",
+    "render.InventoryCloseMixin",
+    "render.InventoryTintMixin",
     "render.MotionBlurMixin",
     "render.LightmapTextureManagerMixin",
     "render.LivingEntityRendererMixin",
@@ -44,6 +47,8 @@
     "render.CosmeticStateMixin",
     "render.LivingEntityRendererInvoker",
     "render.CosmeticRendererMixin",
+    "render.NoWeatherMixin",
+    "entity.DropConfirmMixin",
     "render.CrystalLevelMixin",
     "entity.CrystalAttackMixin",
     "entity.CrystalPlaceMixin",
