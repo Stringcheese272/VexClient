@@ -21,11 +21,11 @@ public class ImageTexture extends Element {
          int renderWidth = this.width * client.getWindow().getFramebufferWidth() / client.getWindow().getWindowWidth();
          int renderHeight = this.height * client.getWindow().getFramebufferHeight() / client.getWindow().getWindowHeight();
          IdentifierRef pngId = SvgTexture.getSvg(this.sprite, renderWidth * 2, renderHeight * 2);
-         this.sprite = pngId;
          if (pngId == null) {
             System.err.println("Failed to render SVG: " + String.valueOf(this.sprite));
             return;
          }
+         this.sprite = pngId;
       }
 
       renderScope.drawTexture(this.sprite, 0, 0, 0.0F, 0.0F, this.width, this.height);

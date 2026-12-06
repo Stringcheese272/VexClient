@@ -16,7 +16,7 @@ public final class ClipConfig {
    public static final KeybindingProperty toggleKey = Property.keybinding(298);
    public static final IntProperty length = Property.integer(30).range(10, 300, 5).unit("s");
 
-   public static final SelectProperty resolution = Property.select(0, "Native", "1440p", "1080p", "720p", "480p");
+   public static final SelectProperty resolution = Property.select(2, "Native", "1440p", "1080p", "720p", "480p");
    public static final SelectProperty fps = Property.select(2, "24", "30", "60", "120");
    public static final SelectProperty quality = Property.select(2, "Low", "Medium", "High", "Ultra");
    public static final SelectProperty encoder = Property.select(0, "Auto", "NVIDIA (NVENC)", "AMD (AMF)", "Intel (Quick Sync)", "CPU (x264)");

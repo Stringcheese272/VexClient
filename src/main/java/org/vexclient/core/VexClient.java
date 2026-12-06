@@ -39,9 +39,12 @@ public class VexClient implements ModInitializer {
       ClientLifecycleEvents.CLIENT_STOPPING.register((ClientLifecycleEvents.ClientStopping)(_o) -> ConfigManager.save());
       ClientTickEvents.END_CLIENT_TICK.register((ClientTickEvents.EndTick)(client) -> {
          org.vexclient.ui.resources.ShapeCache.tick();
+         org.vexclient.ui.resources.Fonts.tick();
+         org.vexclient.ui.resources.TextBaker.tick();
          org.vexclient.impl.ui.WindowIcon.update();
          org.vexclient.mod.mods.TotemPopsMod.update();
          org.vexclient.mod.mods.PvpVisualsMod.update();
+         org.vexclient.mod.mods.InventoryResizeMod.update();
          org.vexclient.clips.Clips.tick();
          for(Mod m : ModManager.ENABLED_MODS) {
             m.tick();
