@@ -131,12 +131,39 @@ public class RenderScopeImpl implements RenderScope {
             this.matrices.push();
             this.matrices.translate((float)x, (float)(y + lineIndex * Fonts.getHeight()));
             this.matrices.scale(scale, scale);
+            if (font != 0) {
+               float ppu = this.pixelsPerUnit();
+               org.vexclient.ui.resources.TextBaker.Baked baked = org.vexclient.ui.resources.TextBaker.get(line, font, ppu);
+               if (baked != null) {
+                  this.drawBakedText(baked, ppu, finalColor);
+                  this.matrices.pop();
+                  ++lineIndex;
+                  continue;
+               }
+            }
             this.state.addText(new GuiTextRenderState(VexClient.client.font, ((Component)(font == 0 ? Fonts.setFont(line, font) : Fonts.setSizedFont(line, font, this.pixelsPerUnit()))).getVisualOrderText(), new Matrix3x2f(this.matrices.stack), 0, font == 0 ? 1 : 8, finalColor, 0, false, false, this.scissorStack.peekLast()));
             this.matrices.pop();
             ++lineIndex;
          }
 
       }
+   }
+
+   /**
+    * A label rendered at the screen's real resolution (see TextBaker), drawn 1:1 with its top-left
+    * corner on a whole screen pixel. Its baseline sits where Minecraft's own text would put it: 8 units
+    * down (the y the text is submitted at) plus 7 (where Minecraft puts a glyph's baseline).
+    */
+   private void drawBakedText(org.vexclient.ui.resources.TextBaker.Baked baked, float ppu, int color) {
+      AbstractTexture texture = VexClient.client.getTextureManager().getTexture((Identifier)(Object)baked.id());
+      float unit = 1.0F / ppu;
+      Matrix3x2f pose = new Matrix3x2f(this.matrices.stack);
+      pose.translate(-(float)baked.padLeft() * unit, 15.0F - (float)baked.baseline() * unit);
+      pose.scale((float)baked.width() * unit, (float)baked.height() * unit);
+      float guiToScreen = (float)VexClient.client.getWindow().getWidth() / (float)Math.max(1, VexClient.client.getWindow().getGuiScaledWidth());
+      pose.m20 = (float)Math.round(pose.m20 * guiToScreen) / guiToScreen;
+      pose.m21 = (float)Math.round(pose.m21 * guiToScreen) / guiToScreen;
+      this.state.addGuiElement(new BlitRenderState(RenderPipelines.GUI_TEXTURED, TextureSetup.singleTexture(texture.getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)), pose, 0, 0, 1, 1, 0.0F, 1.0F, 0.0F, 1.0F, color, this.scissorStack.peekLast()));
    }
 
    /** Draws a formatted Minecraft text component (keeps its colours) in the vanilla font, at the same 2x size as font 0. */
@@ -193,6 +220,9 @@ public class RenderScopeImpl implements RenderScope {
          color = this.getColor(color);
          if (sprite.getPath().endsWith(".svg")) {
             sprite = (Identifier)(Object)SvgTexture.getSharpSvg((IdentifierRef)(Object)sprite, x2 - x1, y2 - y1);
+            if (sprite == null) {
+               return; // the SVG is missing or broken: draw nothing rather than crash
+            }
          }
 
          GpuTextureView gpuTextureView = VexClient.client.getTextureManager().getTexture(sprite).getTextureView();
@@ -214,8 +244,8 @@ public class RenderScopeImpl implements RenderScope {
    }
 
    public void enableScissor(int x1, int y1, int x2, int y2) {
-      ScreenRectangle rect = (new ScreenRectangle(x1, y1, x2 - x1, y2 - y1)).transformAxisAligned(this.matrices.stack);
-      this.scissorStack.push(rect);
+      ScreenRectangle rect = (new ScreenRectangle(x1, y1, Math.max(0, x2 - x1), Math.max(0, y2 - y1))).transformAxisAligned(this.matrices.stack);
+      this.scissorStack.push(rect, this.getScaledWindowWidth(), this.getScaledWindowHeight());
    }
 
    public void disableScissor() {
@@ -291,16 +321,22 @@ public class RenderScopeImpl implements RenderScope {
    public static class ScissorStack {
       private final Deque<ScreenRectangle> stack = new ArrayDeque();
 
-      public ScreenRectangle push(ScreenRectangle rect) {
+      /**
+       * Stands in for a clip area with nothing of it on screen. The game's renderer refuses empty clip
+       * areas (26.3 crashes with "Scissor size must be >0"), so a single corner pixel is used instead.
+       */
+      private static final ScreenRectangle NOTHING = new ScreenRectangle(0, 0, 1, 1);
+
+      /** Clips to rect, within the clip area already in force and the screen. */
+      public ScreenRectangle push(ScreenRectangle rect, int screenWidth, int screenHeight) {
          ScreenRectangle last = (ScreenRectangle)this.stack.peekLast();
-         if (last != null) {
-            ScreenRectangle intersection = (ScreenRectangle)Objects.requireNonNullElse(rect.intersection(last), ScreenRectangle.empty());
-            this.stack.addLast(intersection);
-            return intersection;
-         } else {
-            this.stack.addLast(rect);
-            return rect;
+         ScreenRectangle bounds = last != null ? last : new ScreenRectangle(0, 0, Math.max(1, screenWidth), Math.max(1, screenHeight));
+         ScreenRectangle visible = last == NOTHING ? null : rect.intersection(bounds);
+         if (visible == null || visible.width() <= 0 || visible.height() <= 0) {
+            visible = NOTHING;
          }
+         this.stack.addLast(visible);
+         return visible;
       }
 
       public @Nullable ScreenRectangle pop() {

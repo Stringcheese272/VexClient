@@ -475,7 +475,7 @@ public class CosmeticsScreen extends PanelScreen {
    // ---------- Drawing helpers ----------
 
    private static IdentifierRef capeTexture(String id) {
-      return IdentifierRef.ofVex("textures/capes/" + id + ".png");
+      return IdentifierRef.ofVex("textures/" + org.vexclient.impl.cosmetics.VexCapes.texture(id) + ".png");
    }
 
    /** The cape's outer face (the 10x16 back panel at 1,1 of its 64x32 layout, scaled to 256x128). */
@@ -703,8 +703,14 @@ public class CosmeticsScreen extends PanelScreen {
             pickerFor = "";
          }
          selected = this.id;
-         yaw = 160.0F;
+         yaw = facingFor(this.item);
       }
+   }
+
+   /** Which way the preview turns when an item is picked: headwear and pets from the front, wings and capes from the back. */
+   private static float facingFor(JsonNode item) {
+      String kind = kindOf(item);
+      return kind.equals("hat") || kind.equals("pet") ? 20.0F : 160.0F;
    }
 
    /** The palette button on a card's picture. */
@@ -752,9 +758,7 @@ public class CosmeticsScreen extends PanelScreen {
          int stageTop = 16;
          int shadowWidth = this.width * 2 / 5;
          scope.drawRoundedRectangle((this.width - shadowWidth) / 2, stageBottom - 14, shadowWidth, 10, 5, 0x40000000);
-         if (!this.dragging) {
-            yaw += 0.15F;
-         }
+         // The character stands still; drag to turn it.
          float age = (System.currentTimeMillis() % 1_000_000L) / 50.0F;
          // Your outfit, with the selected item in its slot.
          String cape = kind.equals("cape") ? id : equipped("cape");
