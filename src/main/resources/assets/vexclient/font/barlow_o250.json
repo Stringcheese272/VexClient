@@ -1,0 +1,12 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "vexclient:barlow.ttf",
+      "shift": [0, 0],
+      "size": 18,
+      "oversample": 2.5,
+      "skip_missing": true
+    }
+  ]
+}
