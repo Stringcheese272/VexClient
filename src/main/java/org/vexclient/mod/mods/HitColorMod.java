@@ -16,9 +16,13 @@ import org.vexclient.mod.ModSpec;
  */
 public class HitColorMod extends Mod {
    private static final BoolProperty enabled = Property.bool(false);
-   /** Vanilla's damage tint: red at 70% strength. The alpha is how strong the tint is. */
+   /**
+    * Vanilla's damage tint as stored on the texture: red, alpha 0xB2. The entity shader reads that
+    * alpha as how much of the mob's own color is kept, so 0xB2 is a 30% red flash.
+    */
    private static final int VANILLA_COLOR = 0xB2FF0000;
-   private static final ColorProperty color = Property.color(0xB200A2FF);
+   /** The chosen color; here the alpha is how strong the flash is (0x4D = vanilla's 30%). */
+   private static final ColorProperty color = Property.color(0x4D00A2FF);
    private static final int SIZE = 16;
    private static final int DAMAGE_ROWS = 8;
    private static int applied = VANILLA_COLOR;
@@ -48,8 +52,14 @@ public class HitColorMod extends Mod {
       applied = argb;
    }
 
+   /** Turns a color whose alpha is the flash strength into the texture value the shader expects. */
+   private static int toTexture(int argb) {
+      int strength = argb >>> 24;
+      return (255 - strength) << 24 | argb & 0xFFFFFF;
+   }
+
    public void tick() {
-      apply(color.value);
+      apply(toTexture(color.value));
    }
 
    public boolean isEnabled() {
@@ -58,6 +68,6 @@ public class HitColorMod extends Mod {
 
    public void onEnabled(boolean e) {
       enabled.value = e;
-      VexClient.client.execute(() -> apply(e ? color.value : VANILLA_COLOR));
+      VexClient.client.execute(() -> apply(e ? toTexture(color.value) : VANILLA_COLOR));
    }
 }

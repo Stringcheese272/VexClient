@@ -37,8 +37,11 @@ public class VexClient implements ModInitializer {
       ModManager.init();
       client.execute(() -> VexScreenFabric.preload(client));
       ClientLifecycleEvents.CLIENT_STOPPING.register((ClientLifecycleEvents.ClientStopping)(_o) -> ConfigManager.save());
+      net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> org.vexclient.mod.mods.SaturationMod.addTooltip(stack, flag, lines));
+      org.vexclient.impl.features.SaturationSync.init();
       ClientTickEvents.END_CLIENT_TICK.register((ClientTickEvents.EndTick)(client) -> {
          org.vexclient.ui.resources.ShapeCache.tick();
+         org.vexclient.mod.mods.SaturationMod.flashTick();
          org.vexclient.ui.resources.Fonts.tick();
          org.vexclient.ui.resources.TextBaker.tick();
          org.vexclient.impl.ui.WindowIcon.update();

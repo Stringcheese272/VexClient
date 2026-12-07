@@ -101,7 +101,7 @@ public final class McCompat {
          .withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.MATRICES_PROJECTION)
          .withLocation(location)
          .withVertexShader(vertexShader)
-         .withFragmentShader(Identifier.withDefaultNamespace("core/panorama"))
+         .withFragmentShader(vertexShader)
          .withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER0)
          .withVertexBinding(0, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION)
          .withPrimitiveTopology(com.mojang.blaze3d.PrimitiveTopology.QUADS)

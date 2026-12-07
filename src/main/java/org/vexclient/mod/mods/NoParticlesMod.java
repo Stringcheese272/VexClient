@@ -21,7 +21,7 @@ public class NoParticlesMod extends Mod {
 
    /** Whether falling rain and snow should not be drawn. */
    public static boolean hideWeather() {
-      return enabled.value && hideWeather.value;
+      return enabled.value && hideWeather.value && !WeatherChangerMod.showsPrecipitation();
    }
 
    public boolean isEnabled() {
