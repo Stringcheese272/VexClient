@@ -99,7 +99,7 @@ public final class McCompat {
       return RenderPipeline.builder(new RenderPipeline.Snippet[]{net.minecraft.client.renderer.RenderPipelines.MATRICES_PROJECTION_SNIPPET})
          .withLocation(location)
          .withVertexShader(vertexShader)
-         .withFragmentShader(Identifier.withDefaultNamespace("core/panorama"))
+         .withFragmentShader(vertexShader)
          .withSampler("Sampler0")
          .withVertexFormat(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION, com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS)
          .withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL, false))
