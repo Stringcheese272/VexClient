@@ -105,6 +105,8 @@ public class ServiceClient {
       }
 
       uuid = playerUuid;
+      // Blacklisted last time on this computer: close now, even if the server can't be reached.
+      Blacklist.checkRemembered(playerUuid);
       ServerConnection c;
       try {
          c = ServerConnection.connect(HTTP, SERVER_URI, CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS);
@@ -150,9 +152,14 @@ public class ServiceClient {
             myMe = me;
          } catch (ExecutionException e) {
             c.close();
+            if (e.getCause() instanceof ServerConnection.ServerErrorException rejected && rejected.getMessage() != null && rejected.getMessage().startsWith(Blacklist.ERROR_PREFIX)) {
+               Blacklist.kick(playerUuid, rejected.getMessage().substring(Blacklist.ERROR_PREFIX.length()));
+               return ConnectResult.GIVE_UP;
+            }
             Providers.vex.logError("Authentication failed: " + rootMessage(e));
             return ConnectResult.RETRY;
          }
+         Blacklist.clear(playerUuid);
       } catch (InterruptedException e) {
          c.close();
          return ConnectResult.GIVE_UP;
@@ -170,6 +177,9 @@ public class ServiceClient {
             }
          }
       });
+
+      // This account was blacklisted while playing: close the game.
+      c.onNotification("blacklisted", data -> Blacklist.kick(playerUuid, data == null ? null : data.path("reason").asText(null)));
 
       // New cosmetics were put on the website: fetch them now rather than at the next launch.
       c.onNotification("cosmetics", data -> org.vexclient.impl.cosmetics.CosmeticAssets.changed());
