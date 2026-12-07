@@ -29,6 +29,16 @@ public final class SkyBox {
       return drawing;
    }
 
+   /**
+    * Puts the animation data in the cube's model-view translation, which the sky shader reads
+    * instead of moving the cube (the cube only turns).
+    */
+   public static void encode(org.joml.Matrix4f m) {
+      m.m30(SkysMod.animationTime());
+      m.m31((float)SkysMod.animation());
+      m.m32(SkysMod.animationStrength());
+   }
+
    public static float fov() {
       return Minecraft.getInstance().options.fov().get().floatValue();
    }

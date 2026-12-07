@@ -9,6 +9,7 @@ import org.vexclient.mod.mods.ActionBarMod;
 import org.vexclient.mod.mods.BossBarMod;
 import org.vexclient.mod.mods.HotbarMod;
 import org.vexclient.mod.mods.ScoreboardMod;
+import org.vexclient.mod.mods.StatusEffectsMod;
 import org.vexclient.mod.mods.TitleMod;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -79,4 +80,10 @@ public abstract class VanillaHudMixin {
          ci.cancel();
       }
    }
-}
+
+   @Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
+   private void vex$hideVanillaEffects(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+      if (StatusEffectsMod.hidesVanilla()) {
+         ci.cancel();
+      }
+   }}
