@@ -18,9 +18,10 @@ import org.vexclient.ui.RenderScope;
 public class StatusEffectsMod extends Mod implements HudMod {
    public static final BoolProperty enabled = Property.bool(false);
    private static final ModLayout layout = new ModLayout(60, 0);
+   private static final BoolProperty hideVanilla = Property.bool(true);
 
    public StatusEffectsMod() {
-      super((new ModSpec("Status Effects", "effect")).description("Displays active status effects").version("v0.2.0").tags("HUD").requires(Providers.feature::player), enabled.named("Enabled"), layout.prop());
+      super((new ModSpec("Status Effects", "effect")).description("Displays active status effects").version("v0.2.0").tags("HUD").requires(Providers.feature::player), enabled.named("Enabled"), hideVanilla.named("Hide vanilla icons").description("Hide Minecraft's own effect icons in the top right while this HUD is on"), layout.prop());
    }
 
    public void renderHud(RenderScope scope) {
@@ -62,6 +63,11 @@ public class StatusEffectsMod extends Mod implements HudMod {
             return totalSeconds >= 60 ? String.format("%d:%02d", totalSeconds / 60, totalSeconds % 60) : totalSeconds + "s";
          }
       }
+   }
+
+   /** Whether Minecraft's own top-right effect icons should be hidden. */
+   public static boolean hidesVanilla() {
+      return enabled.value && hideVanilla.value;
    }
 
    public ModLayout getDimensions() {

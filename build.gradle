@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.17.21'
 }
 
-version = '1.2+1.21.11'
+version = '1.3+1.21.11'
 group = 'org.vexclient'
 
 base { archivesName = 'vexclient' }
@@ -34,3 +34,18 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('compileJava') { options.compilerArgs += ['-Xmaxerrs', '1000'] }
+
+// After every build, put the newest jar in ../jars/, replacing the older jar for this Minecraft version.
+def jarsDir = file("../jars")
+def copyToJars = tasks.register('copyToJars') {
+    dependsOn tasks.named('remapJar')
+    // Only on the developer's machine, where a jars folder sits next to the project.
+    onlyIf { jarsDir.isDirectory() }
+    doLast {
+        def built = tasks.named('remapJar').get().archiveFile.get().asFile
+        jarsDir.listFiles().findAll { it.name.startsWith('vexclient-') && it.name.endsWith(built.name.substring(built.name.lastIndexOf('+'))) && it.name != built.name }.each { it.delete() }
+        java.nio.file.Files.copy(built.toPath(), new File(jarsDir, built.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        println "Copied ${built.name} to ${jarsDir}"
+    }
+}
+tasks.named('build') { finalizedBy copyToJars }

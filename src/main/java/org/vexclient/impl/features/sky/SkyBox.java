@@ -28,6 +28,16 @@ public final class SkyBox {
       return drawing;
    }
 
+   /**
+    * Puts the animation data in the cube's model-view translation, which the sky shader reads
+    * instead of moving the cube (the cube only turns).
+    */
+   public static void encode(org.joml.Matrix4f m) {
+      m.m30(SkysMod.animationTime());
+      m.m31((float)SkysMod.animation());
+      m.m32(SkysMod.animationStrength());
+   }
+
    public static float fov() {
       return Minecraft.getInstance().options.fov().get().floatValue();
    }
@@ -78,7 +88,7 @@ public final class SkyBox {
          pipeline = com.mojang.blaze3d.pipeline.RenderPipeline.builder(new com.mojang.blaze3d.pipeline.RenderPipeline.Snippet[]{net.minecraft.client.renderer.RenderPipelines.MATRICES_PROJECTION_SNIPPET})
             .withLocation(Identifier.fromNamespaceAndPath("vexclient", "pipeline/sky"))
             .withVertexShader(Identifier.fromNamespaceAndPath("vexclient", "core/sky"))
-            .withFragmentShader(Identifier.withDefaultNamespace("core/panorama"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("vexclient", "core/sky"))
             .withSampler("Sampler0")
             .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST)
             .withDepthWrite(false)
