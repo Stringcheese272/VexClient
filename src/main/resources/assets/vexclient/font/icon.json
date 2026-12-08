@@ -35,6 +35,42 @@
       "chars": [
         "\ue005"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "vexclient:font/icon_legacy.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue012"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "vexclient:font/icon_legacy_owner.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue013"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "vexclient:font/icon_legacy_dev.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "vexclient:font/icon_legacy_vip.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue015"
+      ]
     }
   ]
 }
