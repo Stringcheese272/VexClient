@@ -56,7 +56,7 @@ public class Sidebar extends Element {
       renderScope.drawTopRoundedRectangle(1, 1, this.width - 2, HEIGHT - 1, Theme.BG_RADIUS.value, Theme.withAlpha(0.04F, Theme.FOREGROUND.value));
       renderScope.drawRectangle(1, HEIGHT - 1, this.width - 2, 1, Theme.getBorder());
       int logoY = (HEIGHT - 32) / 2;
-      renderScope.drawTexture(Textures.LOGO, 16, logoY, 0.0F, 0.0F, 32, 32);
+      renderScope.drawTexture(Textures.logo(), 16, logoY, 0.0F, 0.0F, 32, 32);
       if (!this.compact()) {
          renderScope.drawTexture(Textures.LOGO_TEXT, 58, (HEIGHT - 10) / 2, 0.0F, 0.0F, 98, 10);
       }
