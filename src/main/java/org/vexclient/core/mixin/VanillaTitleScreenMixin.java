@@ -27,6 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class VanillaTitleScreenMixin extends Screen {
    @Unique
    private static final Identifier VEX_ICON = Identifier.fromNamespaceAndPath("vexclient", "textures/logo/logo.png");
+   private static final Identifier VEX_ICON_LEGACY = Identifier.fromNamespaceAndPath("vexclient", "textures/logo/logo_legacy.png");
    @Unique
    private static final int SIZE = 20;
    @Unique
@@ -75,6 +76,6 @@ public abstract class VanillaTitleScreenMixin extends Screen {
 
       // The logo texture is 400x400 with the Vex centred; draw it scaled into the button.
       int icon = SIZE - 2;
-      context.blit(RenderPipelines.GUI_TEXTURED, VEX_ICON, button.getX() + 1, button.getY() + 1, 0.0F, 0.0F, icon, icon, 400, 400, 400, 400);
+      context.blit(RenderPipelines.GUI_TEXTURED, org.vexclient.config.Config.legacyLogo.value ? VEX_ICON_LEGACY : VEX_ICON, button.getX() + 1, button.getY() + 1, 0.0F, 0.0F, icon, icon, 400, 400, 400, 400);
    }
 }
