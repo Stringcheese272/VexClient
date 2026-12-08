@@ -95,7 +95,7 @@ public final class McCompat {
       panorama.extractRenderState(graphics, width, height);
    }
 
-   /** The Skys cube pipeline: vanilla panorama setup, our far-plane vertex shader, depth-tested, no depth writes. */
+   /** The Skys cube pipeline: vanilla panorama setup, our far-plane vertex shader, depth-tested, no depth writes. 26.3 uses reversed depth (far = 0, cleared to 0), so the test is >=. */
    public static com.mojang.renderpearl.api.pipeline.RenderPipeline skyPipeline(Identifier location, Identifier vertexShader) {
       return com.mojang.renderpearl.api.pipeline.RenderPipeline.builder()
          .withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.PROJECTION)
@@ -107,7 +107,7 @@ public final class McCompat {
          .withVertexBinding(0, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION)
          .withPrimitiveTopology(com.mojang.renderpearl.api.pipeline.PrimitiveTopology.QUADS)
          .withColorTargetState(com.mojang.renderpearl.api.pipeline.ColorTargetState.DEFAULT)
-         .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.LESS_THAN_OR_EQUAL, false))
+         .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, false))
          .build();
    }
 }

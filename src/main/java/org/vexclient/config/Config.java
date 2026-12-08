@@ -14,6 +14,8 @@ public class Config {
    public static ConfigManager config;
    public static BoolProperty vexTitleScreen = Property.bool(true);
    public static BoolProperty vexWindowIcon = Property.bool(true);
+   /** Use the original logo and badges instead of the current ones. */
+   public static BoolProperty legacyLogo = Property.bool(false);
    public static BoolProperty stagger = Property.bool(true);
    public static IntProperty backgroundBlur = Property.integer(5).range(0, 10);
    public static IntProperty menuBlur = Property.integer(8).range(0, 20);
@@ -33,7 +35,7 @@ public class Config {
    }
 
    public static IdentifierRef getLogo() {
-      return Textures.LOGO;
+      return Textures.logo();
    }
 
    public static void init() {
@@ -41,6 +43,7 @@ public class Config {
       config = new ConfigManager(configFile, "VexClient");
       config.property("VexClient title screen", vexTitleScreen, "Replace the title screen with VexClient's");
       config.property("VexClient window icon", vexWindowIcon, "Use the Vex as the game window's icon instead of Minecraft's");
+      config.property("Legacy logo", legacyLogo, "Use VexClient's original logo and badges instead of the new ones");
       config.property("Stagger Animations", stagger, "Animate list items one after another");
       config.property("World blur", backgroundBlur, "How much the world or panorama behind VexClient's screens is blurred");
       config.property("Menu blur", menuBlur, "How much the game is blurred through translucent menus");
