@@ -9,7 +9,7 @@
 
 in vec3 Position;
 out vec3 texCoord0;
-flat out vec3 skyData;
+out vec3 skyData;
 
 void main() {
     gl_Position = (ProjMat * vec4(mat3(ModelViewMat) * Position, 1.0)).xyww;
