@@ -19,7 +19,7 @@ public abstract class BossBarTextureMixin {
    @Final
    private static Identifier[] BAR_BACKGROUND_SPRITES;
 
-   @Inject(method = "extractBar", at = @At("HEAD"), cancellable = true)
+   @Inject(method = "extractBar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IILnet/minecraft/world/BossEvent;I[Lnet/minecraft/resources/Identifier;[Lnet/minecraft/resources/Identifier;)V", at = @At("HEAD"), cancellable = true)
    private void vex$customBar(GuiGraphicsExtractor graphics, int x, int y, BossEvent event, int width, Identifier[] bars, Identifier[] overlays, CallbackInfo ci) {
       if (BossBarMod.drawCustom(graphics::fill, x, y, width, bars == BAR_BACKGROUND_SPRITES)) {
          ci.cancel();

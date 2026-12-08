@@ -7,7 +7,7 @@
 uniform samplerCube Sampler0;
 
 in vec3 texCoord0;
-flat in vec3 skyData;
+in vec3 skyData;
 
 out vec4 fragColor;
 
