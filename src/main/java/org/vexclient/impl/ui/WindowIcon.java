@@ -21,10 +21,13 @@ import org.vexclient.core.VexClient;
 /** Sets the game window's icon to the Vex. */
 public final class WindowIcon {
    private static final String ICON = "/assets/vexclient/icon.png";
+   private static final String ICON_LEGACY = "/assets/vexclient/textures/logo/logo_legacy.png";
    private static final int[] SIZES = {16, 24, 32, 48, 64, 128, 256};
 
    /** Whether the icon now on the window is the Vex (null until Minecraft first sets it). */
    private static Boolean showingVex;
+   /** Whether the Vex on the window is the original logo ("Legacy logo"). */
+   private static boolean showingLegacy;
 
    private WindowIcon() {
    }
@@ -34,7 +37,7 @@ public final class WindowIcon {
     * sets it once at startup, so ask it to set its icon again; {@link #apply} then picks which one.
     */
    public static void update() {
-      if (showingVex == null || showingVex == Config.vexWindowIcon.value) {
+      if (showingVex == null || showingVex == Config.vexWindowIcon.value && (!showingVex || showingLegacy == Config.legacyLogo.value)) {
          return;
       }
       Minecraft mc = Minecraft.getInstance();
@@ -49,6 +52,7 @@ public final class WindowIcon {
    /** @return true if the Vex icon was set (false lets Minecraft set its own, e.g. on macOS) */
    public static boolean apply(long window) {
       showingVex = Config.vexWindowIcon.value;
+      showingLegacy = Config.legacyLogo.value;
       if (!Config.vexWindowIcon.value) {
          return false;
       }
@@ -58,7 +62,7 @@ public final class WindowIcon {
       }
 
       List<ByteBuffer> buffers = new ArrayList<>();
-      try (InputStream in = WindowIcon.class.getResourceAsStream(ICON)) {
+      try (InputStream in = WindowIcon.class.getResourceAsStream(Config.legacyLogo.value ? ICON_LEGACY : ICON)) {
          if (in == null) {
             return false;
          }

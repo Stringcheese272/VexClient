@@ -14,7 +14,9 @@ layout(location = 0) out vec3 texCoord0;
 layout(location = 1) out vec3 skyData;
 
 void main() {
-    gl_Position = (ProjMat * vec4(mat3(ModelViewMat) * Position, 1.0)).xyww;
+    vec4 clip = ProjMat * vec4(mat3(ModelViewMat) * Position, 1.0);
+    // 26.3 uses reversed depth: the far plane is z = 0.
+    gl_Position = vec4(clip.xy, 0.0, clip.w);
 
     texCoord0 = Position;
     skyData = ModelViewMat[3].xyz;

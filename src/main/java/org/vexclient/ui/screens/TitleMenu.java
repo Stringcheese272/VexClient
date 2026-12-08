@@ -65,7 +65,7 @@ public class TitleMenu extends VexScreen {
       this.draw(menus.position((this.width - 280) / 2, top + 98 + 14));
       this.draw((new AccountChip()).position(10, 10).animation(step(new SlideFade(AnimationConfig.mainMenu, 8), 0)));
       this.draw((new IconButton(Textures.ICON_CLOSE, () -> Providers.vex.getClient().scheduleStop())).dimensions(32, 32).position(this.width - 10 - 32, 10).animation(step(new SlideFade(AnimationConfig.mainMenu, 8), 1)));
-      java.util.List<Dock.Item> dockItems = new java.util.ArrayList<>(List.of(new Dock.Item(Textures.LOGO, () -> Providers.vex.getClient().setScreen((VexScreen)(new ClientSettings()))), new Dock.Item(Textures.ICON_MODS, () -> Providers.vex.getClient().setScreen((VexScreen)(new ModMenu()))), new Dock.Item(Textures.ICON_SETTINGS, () -> Providers.vex.getClient().setScreen(MinecraftClientRef.MinecraftScreen.Options))));
+      java.util.List<Dock.Item> dockItems = new java.util.ArrayList<>(List.of(new Dock.Item(Textures.logo(), () -> Providers.vex.getClient().setScreen((VexScreen)(new ClientSettings()))), new Dock.Item(Textures.ICON_MODS, () -> Providers.vex.getClient().setScreen((VexScreen)(new ModMenu()))), new Dock.Item(Textures.ICON_SETTINGS, () -> Providers.vex.getClient().setScreen(MinecraftClientRef.MinecraftScreen.Options))));
       if (org.vexclient.impl.ui.ModMenuCompat.isInstalled()) {
          dockItems.add(new Dock.Item(Textures.ICON_MOD_MENU, () -> Providers.vex.getClient().setScreen(MinecraftClientRef.MinecraftScreen.ModMenu)));
       }

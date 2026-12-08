@@ -81,7 +81,7 @@ public class ServerInfoMod extends Mod implements HudMod {
          if (icon != null) {
             scope.drawTexture(icon, 0, 0, 0.0F, 0.0F, ICON, ICON, 64, 64, 64, 64);
          } else {
-            scope.drawTexture(Textures.LOGO, 0, 0, 0.0F, 0.0F, ICON, ICON, 400, 400, 400, 400);
+            scope.drawTexture(Textures.logo(), 0, 0, 0.0F, 0.0F, ICON, ICON, 400, 400, 400, 400);
          }
          x = ICON + GAP;
       }

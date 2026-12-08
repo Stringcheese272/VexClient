@@ -12,8 +12,14 @@ public class Roles {
    private static final String DEV_LOGO = "";
    private static final String VIP_LOGO = "";
 
-   /** The logo glyph for this player: plain, or with their role's star. */
+   /** The logo glyph for this player: plain, or with their role's star (original art with "Legacy logo"). */
    public static String getVexIndicator(VexPlayer player) {
+      String glyph = glyphFor(player);
+      // The legacy badges sit 0x10 after the new ones in the icon font.
+      return org.vexclient.config.Config.legacyLogo.value ? String.valueOf((char)(glyph.charAt(0) + 0x10)) : glyph;
+   }
+
+   private static String glyphFor(VexPlayer player) {
       if (player != null && player.role != null) {
          switch (player.role) {
             case "owner" -> {
