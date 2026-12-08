@@ -19,10 +19,13 @@ import org.vexclient.core.VexClient;
 /** The Vex window icon, as the PNGs Minecraft 26.3 hands to SDL. */
 public final class WindowIcon {
    private static final String ICON = "/assets/vexclient/icon.png";
+   private static final String ICON_LEGACY = "/assets/vexclient/textures/logo/logo_legacy.png";
    private static final int[] SIZES = {16, 24, 32, 48, 64, 128, 256};
 
    /** Whether the icon now on the window is the Vex (null until Minecraft first sets it). */
    private static Boolean showingVex;
+   /** Whether the Vex on the window is the original logo ("Legacy logo"). */
+   private static boolean showingLegacy;
 
    private WindowIcon() {
    }
@@ -32,7 +35,7 @@ public final class WindowIcon {
     * sets it once at startup, so ask it to set its icon again; {@link #icons} then picks which one.
     */
    public static void update() {
-      if (showingVex == null || showingVex == Config.vexWindowIcon.value) {
+      if (showingVex == null || showingVex == Config.vexWindowIcon.value && (!showingVex || showingLegacy == Config.legacyLogo.value)) {
          return;
       }
       Minecraft mc = Minecraft.getInstance();
@@ -47,10 +50,11 @@ public final class WindowIcon {
    /** The icon at each size, or null to keep Minecraft's. */
    public static List<IoSupplier<InputStream>> icons() {
       showingVex = Config.vexWindowIcon.value;
+      showingLegacy = Config.legacyLogo.value;
       if (!Config.vexWindowIcon.value) {
          return null;
       }
-      try (InputStream in = WindowIcon.class.getResourceAsStream(ICON)) {
+      try (InputStream in = WindowIcon.class.getResourceAsStream(Config.legacyLogo.value ? ICON_LEGACY : ICON)) {
          if (in == null) {
             return null;
          }
