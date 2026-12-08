@@ -43,6 +43,12 @@ public class Textures {
    public static final IdentifierRef ICON_CHECK = IdentifierRef.ofVex("textures/gui/components/check.svg");
    public static final IdentifierRef ICON_LOCK = IdentifierRef.ofVex("textures/gui/components/lock.svg");
    public static final IdentifierRef LOGO = IdentifierRef.ofVex("textures/logo/logo.png");
+   public static final IdentifierRef LOGO_LEGACY = IdentifierRef.ofVex("textures/logo/logo_legacy.png");
+
+   /** The logo to draw: the original one when "Legacy logo" is on. */
+   public static IdentifierRef logo() {
+      return org.vexclient.config.Config.legacyLogo.value ? LOGO_LEGACY : LOGO;
+   }
    public static final IdentifierRef LOGO_TEXT = IdentifierRef.ofVex("textures/logo/text.png");
    public static final IdentifierRef LOGO_TEXT_BIG = IdentifierRef.ofVex("textures/logo/text_big.png");
    public static final IdentifierRef SPLASH = IdentifierRef.ofVex("textures/gui/splash.png");
