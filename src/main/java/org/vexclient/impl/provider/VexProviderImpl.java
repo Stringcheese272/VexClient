@@ -82,6 +82,12 @@ public class VexProviderImpl implements VexProvider {
       if (VexClient.client == null) {
          return;
       }
-      VexClient.client.getTextureManager().release((Identifier)(Object)i);
+      Identifier id = (Identifier)(Object)i;
+      if (VexClient.client.isSameThread()) {
+         VexClient.client.getTextureManager().release(id);
+      } else {
+         // Textures can only be freed on the render thread.
+         VexClient.client.execute(() -> VexClient.client.getTextureManager().release(id));
+      }
    }
 }

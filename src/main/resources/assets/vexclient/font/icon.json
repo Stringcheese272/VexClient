@@ -38,6 +38,15 @@
     },
     {
       "type": "bitmap",
+      "file": "vexclient:font/icon_media.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue006"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "vexclient:font/icon_legacy.png",
       "ascent": 7,
       "height": 8,
@@ -70,6 +79,15 @@
       "height": 8,
       "chars": [
         "\ue015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "vexclient:font/icon_legacy_media.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue016"
       ]
     }
   ]

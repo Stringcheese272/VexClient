@@ -73,7 +73,10 @@ public final class CosmeticAssets {
             if (cached) {
                useCached();
             }
-            check();
+            // Offline accounts never download from the VexClient website.
+            if (!org.vexclient.client.OfflineMode.isEnabled()) {
+               check();
+            }
          } catch (InterruptedException ignored) {
          } catch (Exception e) {
             Providers.vex.logError("Couldn't update cosmetics: " + e.getMessage());

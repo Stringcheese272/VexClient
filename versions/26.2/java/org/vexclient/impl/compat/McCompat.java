@@ -108,4 +108,11 @@ public final class McCompat {
          .withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL, false))
          .build();
    }
+
+
+
+   /** Clear Glass: writes an image into the block texture at (x, y) of the given mip level. */
+   public static void writeToAtlas(net.minecraft.client.renderer.texture.TextureAtlas atlas, com.mojang.blaze3d.platform.NativeImage image, int level, int x, int y) {
+      com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(atlas.getTexture(), image, level, 0, x, y);
+   }
 }

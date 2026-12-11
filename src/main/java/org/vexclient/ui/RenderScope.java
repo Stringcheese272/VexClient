@@ -24,17 +24,48 @@ public interface RenderScope {
          this.drawRectangle(x, y, width, height, color);
          return;
       }
-      IdentifierRef mask = ShapeCache.roundedRect(width, height, radius, 0);
-      if (mask != null) {
-         this.drawTexture(mask, x, y, 0.0F, 0.0F, width, height, color);
+      ShapeCache.Slices slices = ShapeCache.rounded(radius, 0);
+      if (slices != null) {
+         this.drawSlices(slices, x, y, width, height, color, -1, false);
       } else {
          this.drawRectangle(x, y, width, height, color);
       }
    }
 
-   default IdentifierRef getRoundedRectangle(int width, int height, int radius) {
-      IdentifierRef mask = ShapeCache.roundedRect(width, height, radius, 0);
-      return mask != null ? mask : ShapeCache.square();
+   /** Draws a texture region with exact UVs (0..1). */
+   void drawTextureUv(IdentifierRef sprite, int x1, int y1, int x2, int y2, float u1, float u2, float v1, float v2, int color);
+
+   /** Glass (the blurred game behind) through part of a mask texture, with exact UVs (0..1). */
+   default void drawGlassUv(IdentifierRef mask, int x1, int y1, int x2, int y2, float u1, float u2, float v1, float v2, int blur) {
+   }
+
+   /**
+    * Draws a nine-slice rounded shape over a box: the corners as they are, the edges and middle
+    * stretched. With topOnly, only the top row of slices (the rest is left to the caller). With
+    * blur >= 0 it draws glass instead of a colour.
+    */
+   default void drawSlices(ShapeCache.Slices slices, int x, int y, int width, int height, int color, int blur, boolean topOnly) {
+      int c = Math.min(slices.corner(), Math.min(width, height) / 2);
+      float a = (float)slices.corner() / (float)slices.size();
+      int[] xs = {x, x + c, x + width - c, x + width};
+      int[] ys = {y, y + c, y + height - c, y + height};
+      float[] uv = {0.0F, a, 1.0F - a, 1.0F};
+      int rows = topOnly ? 1 : 3;
+      for (int j = 0; j < rows; ++j) {
+         if (ys[j + 1] <= ys[j]) {
+            continue;
+         }
+         for (int i = 0; i < 3; ++i) {
+            if (xs[i + 1] <= xs[i]) {
+               continue;
+            }
+            if (blur >= 0) {
+               this.drawGlassUv(slices.id(), xs[i], ys[j], xs[i + 1], ys[j + 1], uv[i], uv[i + 1], uv[j], uv[j + 1], blur);
+            } else {
+               this.drawTextureUv(slices.id(), xs[i], ys[j], xs[i + 1], ys[j + 1], uv[i], uv[i + 1], uv[j], uv[j + 1], color);
+            }
+         }
+      }
    }
 
    default void drawTopRoundedRectangle(int x, int y, int width, int height, int radius, int color) {
@@ -42,16 +73,30 @@ public interface RenderScope {
          return;
       }
       radius = Math.min(radius, Math.min(width, height) / 2);
-      IdentifierRef mask = ShapeCache.topRoundedRect(width, height, radius);
-      if (mask != null) {
-         this.drawTexture(mask, x, y, 0.0F, 0.0F, width, height, color);
-      } else {
+      ShapeCache.Slices slices = radius > 0 ? ShapeCache.rounded(radius, 0) : null;
+      if (slices == null) {
          this.drawRectangle(x, y, width, height, color);
+         return;
+      }
+      // Rounded top row; the rest is square.
+      this.drawSlices(slices, x, y, width, height, color, -1, true);
+      int c = Math.min(slices.corner(), Math.min(width, height) / 2);
+      if (height > c) {
+         this.drawRectangle(x, y + c, width, height - c, color);
       }
    }
 
    default void drawGlass(int x, int y, int width, int height, int radius, int blur) {
-      this.drawGlass(this.getRoundedRectangle(width, height, radius), x, y, width, height, blur);
+      if (width <= 0 || height <= 0) {
+         return;
+      }
+      radius = Math.min(radius, Math.min(width, height) / 2);
+      ShapeCache.Slices slices = radius > 0 ? ShapeCache.rounded(radius, 0) : null;
+      if (slices == null) {
+         this.drawGlass(ShapeCache.square(), x, y, width, height, blur);
+      } else {
+         this.drawSlices(slices, x, y, width, height, -1, Math.max(0, blur), false);
+      }
    }
 
    default void drawGlass(IdentifierRef mask, int x, int y, int width, int height, int blur) {
@@ -75,9 +120,9 @@ public interface RenderScope {
          this.drawBorder(x, y, width, height, color);
          return;
       }
-      IdentifierRef mask = ShapeCache.roundedRect(width, height, radius, thickness);
-      if (mask != null) {
-         this.drawTexture(mask, x, y, 0.0F, 0.0F, width, height, color);
+      ShapeCache.Slices slices = ShapeCache.rounded(radius, thickness);
+      if (slices != null) {
+         this.drawSlices(slices, x, y, width, height, color, -1, false);
       }
    }
 

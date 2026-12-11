@@ -27,7 +27,7 @@ public class InventoryResizeMod extends Mod {
    private static boolean overridden;
 
    public InventoryResizeMod() {
-      super((new ModSpec("Inventory Resize", "inventoryresize")).description("Change the size and color of your inventory and chests").version("v0.1.0").tags("Visuals", "HUD"),
+      super((new ModSpec("Inventory Resize", "inventoryresize")).description("Change the size and color of your inventory and chests").version("v0.1.0").tags("Utility"),
          enabled.named("Enabled"),
          size.named("Size").description("GUI scale for inventories and chests; capped at the biggest your window fits"),
          color.named("Color").description("Tint for the inventory background; white leaves it as it is"));
