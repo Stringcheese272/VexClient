@@ -231,6 +231,22 @@ public class RenderScopeImpl implements RenderScope {
       }
    }
 
+   public void drawTextureUv(IdentifierRef sprite, int x1, int y1, int x2, int y2, float u1, float u2, float v1, float v2, int color) {
+      this.drawTexturedQuad((Identifier)(Object)sprite, x1, x2, y1, y2, u1, u2, v1, v2, color);
+   }
+
+   public void drawGlassUv(IdentifierRef mask, int x1, int y1, int x2, int y2, float u1, float u2, float v1, float v2, int blur) {
+      int color = this.getColor(-1);
+      if (mask != null && color >>> 24 != 0) {
+         if (this.capturedBlurs.add(blur)) {
+            GlassRenderer.captureBackdrop(blur);
+         }
+
+         AbstractTexture maskTexture = VexClient.client.getTextureManager().getTexture((Identifier)(Object)mask);
+         this.state.addGuiElement(new BlitRenderState(GlassRenderer.PIPELINE, GlassRenderer.textures(maskTexture, blur), new Matrix3x2f(this.matrices.stack), x1, y1, x2, y2, u1, u2, v1, v2, color, this.scissorStack.peekLast()));
+      }
+   }
+
    public void drawGlass(IdentifierRef mask, int x, int y, int width, int height, int blur) {
       int color = this.getColor(-1);
       if (mask != null && color >>> 24 != 0) {

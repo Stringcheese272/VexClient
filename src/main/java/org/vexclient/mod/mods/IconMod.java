@@ -25,7 +25,7 @@ public class IconMod extends Mod implements HudMod {
    }
 
    public void renderHud(RenderScope scope) {
-      scope.drawTexture(Textures.logo(), 0, 0, 0.0F, 0.0F, SIZE, SIZE, 400, 400, 400, 400, layout.fgColor.value);
+      org.vexclient.ui.resources.Logo.draw(scope, 0, 0, SIZE, layout.fgColor.value);
       layout.width = SIZE;
       layout.height = SIZE;
       if (showName.value) {

@@ -147,7 +147,14 @@ public final class CosmeticRenderer {
    }
 
    private static void vertex(VertexConsumer out, CosmeticModels.Part part, int[] colours, int i, int light) {
-      out.addVertex(placed[i * 3], placed[i * 3 + 1], placed[i * 3 + 2], colours[i], part.uv[i * 2], part.uv[i * 2 + 1], OverlayTexture.NO_OVERLAY, light, turned[i * 3], turned[i * 3 + 1], turned[i * 3 + 2]);
+      // One call per element rather than the all-in-one addVertex: VulkanMod's version of that one writes
+      // the colour without Minecraft's byte-order conversion, which swaps red and blue (cosmetics went blue).
+      out.addVertex(placed[i * 3], placed[i * 3 + 1], placed[i * 3 + 2])
+         .setColor(colours[i])
+         .setUv(part.uv[i * 2], part.uv[i * 2 + 1])
+         .setOverlay(OverlayTexture.NO_OVERLAY)
+         .setLight(light)
+         .setNormal(turned[i * 3], turned[i * 3 + 1], turned[i * 3 + 2]);
    }
 
    /** A point of a part (x flipped for the mirrored copy), animated, in Minecraft's model space (blocks). */
