@@ -22,6 +22,9 @@ public final class CombatTracker {
    private static int lastHurtTime = 0;
    private static double lastReach = -1.0;
    private static long lastReachTime = 0L;
+   /** Who you hit last (PvP Info), kept weakly so a removed entity isn't held on to. */
+   private static java.lang.ref.WeakReference<LivingEntity> lastTarget = new java.lang.ref.WeakReference<>(null);
+   private static long lastTargetTime = 0L;
 
    private CombatTracker() {
    }
@@ -67,6 +70,7 @@ public final class CombatTracker {
    /** The local player attacked an entity. */
    public static void onAttack(Entity target) {
       org.vexclient.impl.features.ragdoll.Ragdolls.noteAttack(target);
+      org.vexclient.mod.mods.ParticlesMod.onHit(target);
       Minecraft mc = Minecraft.getInstance();
       LocalPlayer player = mc.player;
       if (player == null || !(target instanceof LivingEntity)) {
@@ -85,6 +89,8 @@ public final class CombatTracker {
          : target.getBoundingBox().getCenter();
       lastReach = eyes.distanceTo(point);
       lastReachTime = now;
+      lastTarget = new java.lang.ref.WeakReference<>((LivingEntity)target);
+      lastTargetTime = now;
    }
 
    /** Called every client tick: getting hit ends the combo. */
@@ -99,6 +105,15 @@ public final class CombatTracker {
          combo = 0;
       }
       lastHurtTime = player.hurtTime;
+   }
+
+   /** Who you last hit within the last few seconds, if they're still alive and in the world; else null. */
+   public static LivingEntity target(long timeoutMs) {
+      LivingEntity target = lastTarget.get();
+      if (target == null || target.isRemoved() || !target.isAlive() || System.currentTimeMillis() - lastTargetTime > timeoutMs) {
+         return null;
+      }
+      return target;
    }
 
    public static int combo() {
