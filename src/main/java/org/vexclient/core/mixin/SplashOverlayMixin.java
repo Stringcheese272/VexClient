@@ -92,7 +92,7 @@ public abstract class SplashOverlayMixin {
    }
 
    private void drawLogo(RenderScope scope, int screenWidth, int screenHeight, int alpha) {
-      scope.drawTexture(Textures.logo(), (screenWidth - 60) / 2, (screenHeight - 60) / 2 - 20, 0.0F, 0.0F, 60, 60, Theme.withAlpha(alpha, -1));
+      org.vexclient.ui.resources.Logo.draw(scope, (screenWidth - 60) / 2, (screenHeight - 60) / 2 - 20, 60, Theme.withAlpha(alpha, -1));
 
       scope.drawTexture(Textures.LOGO_TEXT, (screenWidth - 98) / 2, screenHeight / 2 + 14, 0.0F, 0.0F, 98, 10, Theme.withAlpha(alpha, -1));
    }

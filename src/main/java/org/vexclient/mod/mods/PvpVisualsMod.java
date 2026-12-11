@@ -1,11 +1,6 @@
 package org.vexclient.mod.mods;
 
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
@@ -70,113 +65,22 @@ public class PvpVisualsMod extends Mod {
    }
 
    /**
-    * Fire blocks are lowered by VexClient's built-in "Low Fire" packs, one for each Ground fire
-    * height. Low fire switches on the one for the chosen height. They're hidden from the Resource
-    * Packs screen so they can only be changed here.
+    * Fire on the ground is lowered by squashing the fire texture as it loads (see TextureTweaks);
+    * changing Low fire or the height reloads textures once.
     */
-   private static final String LOW_FIRE_PREFIX = "lowfire_";
    private static final int LOW_FIRE_MIN = 10;
    private static final int LOW_FIRE_MAX = 95;
    private static final int LOW_FIRE_STEP = 5;
-   private static final java.util.Map<Integer, String> lowFirePackIds = new java.util.HashMap<>();
-   private static int checkTicks;
-   private static int settledPercent = -1;
 
-   /** Registers the Low Fire packs. Call once while the mod loads, before resources load. */
-   public static void registerLowFirePack() {
-      FabricLoader.getInstance().getModContainer("vexclient").ifPresent((mod) -> {
-         for (int pct = LOW_FIRE_MIN; pct <= LOW_FIRE_MAX; pct += LOW_FIRE_STEP) {
-            Identifier id = Identifier.fromNamespaceAndPath("vexclient", LOW_FIRE_PREFIX + pct);
-            ResourceManagerHelper.registerBuiltinResourcePack(id, mod, Component.literal("VexClient Low Fire " + pct + "%"), ResourcePackActivationType.NORMAL);
-         }
-      });
-   }
-
-   /** The chosen ground fire height, snapped to one of the packs. */
+   /** The chosen ground fire height, snapped to a step of the slider. */
    private static int groundFirePercent() {
       int pct = Math.max(LOW_FIRE_MIN, Math.min(LOW_FIRE_MAX, groundFireHeight.value));
       return LOW_FIRE_MIN + Math.round((pct - LOW_FIRE_MIN) / (float)LOW_FIRE_STEP) * LOW_FIRE_STEP;
    }
 
-   /** The height (percent) a pack id is for, or -1 if it isn't one of the Low Fire packs. */
-   private static int lowFirePercent(String id) {
-      if (id == null || !id.contains("vexclient")) {
-         return -1;
-      }
-      int at = id.lastIndexOf(LOW_FIRE_PREFIX);
-      if (at < 0) {
-         return -1;
-      }
-      try {
-         return Integer.parseInt(id.substring(at + LOW_FIRE_PREFIX.length()));
-      } catch (NumberFormatException e) {
-         return -1;
-      }
-   }
-
-   /** The id in the pack list of the Low Fire pack for the chosen height, or null if it isn't there. */
-   public static String lowFirePackId() {
-      int pct = groundFirePercent();
-      String cached = lowFirePackIds.get(pct);
-      if (cached == null) {
-         for (String available : Minecraft.getInstance().getResourcePackRepository().getAvailableIds()) {
-            if (lowFirePercent(available) == pct) {
-               cached = available;
-               lowFirePackIds.put(pct, available);
-               break;
-            }
-         }
-      }
-      return cached;
-   }
-
-   public static boolean isLowFirePack(String id) {
-      return lowFirePercent(id) >= 0;
-   }
-
-   /** Whether the Low Fire pack should be on. */
-   public static boolean lowFirePackWanted() {
-      return enabled.value && lowFire.value;
-   }
-
-   /**
-    * Runs every tick: about once a second makes sure exactly the right Low Fire pack is on (none
-    * unless PvP Visuals and Low fire are), and reloads resources if it had to change anything
-    * (block shapes only change on a reload).
-    */
-   public static void update() {
-      if (checkTicks-- > 0) {
-         return;
-      }
-      checkTicks = 20;
-      // While the height slider is still being dragged, wait for it to settle before reloading.
-      int pct = groundFirePercent();
-      if (pct != settledPercent) {
-         settledPercent = pct;
-         return;
-      }
-      Minecraft mc = Minecraft.getInstance();
-      String id = lowFirePackId();
-      if (id == null) {
-         return;
-      }
-      PackRepository packs = mc.getResourcePackRepository();
-      boolean wanted = lowFirePackWanted();
-      boolean changed = false;
-      for (String selected : java.util.List.copyOf(packs.getSelectedIds())) {
-         if (isLowFirePack(selected) && (!wanted || !selected.equals(id))) {
-            packs.removePack(selected);
-            changed = true;
-         }
-      }
-      if (wanted && !packs.getSelectedIds().contains(id)) {
-         packs.addPack(id);
-         changed = true;
-      }
-      if (changed) {
-         // Saves the pack list and reloads resources.
-         mc.options.updateResourcePacks(packs);
-      }
+   /** How tall the fire texture should be, in percent (100 = normal fire). */
+   public static int fireTexturePercent() {
+      return enabled.value && lowFire.value ? groundFirePercent() : 100;
    }
 
    /** Whether to mute this sound: explosions or totem pops, if those are switched on. */

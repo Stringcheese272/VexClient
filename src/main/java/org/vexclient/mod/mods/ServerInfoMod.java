@@ -47,6 +47,10 @@ public class ServerInfoMod extends Mod implements HudMod {
       }
       if (!Arrays.equals(bytes, iconBytes)) {
          iconBytes = bytes;
+         if (iconTexture != null) {
+            // Free the last server's icon.
+            Providers.vex.releaseTexture(iconTexture);
+         }
          iconTexture = null;
          try {
             BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
@@ -81,7 +85,7 @@ public class ServerInfoMod extends Mod implements HudMod {
          if (icon != null) {
             scope.drawTexture(icon, 0, 0, 0.0F, 0.0F, ICON, ICON, 64, 64, 64, 64);
          } else {
-            scope.drawTexture(Textures.logo(), 0, 0, 0.0F, 0.0F, ICON, ICON, 400, 400, 400, 400);
+            org.vexclient.ui.resources.Logo.draw(scope, 0, 0, ICON);
          }
          x = ICON + GAP;
       }
