@@ -16,8 +16,28 @@ import org.vexclient.common.ref.asset.IdentifierRef;
 
 public class SvgTexture {
    private static final Set<IdentifierRef> svgCache = new HashSet<>();
-   /** Icon + size -> its baked texture, so drawing a known icon costs one lookup instead of a regex and a new id. */
-   private static final Map<String, IdentifierRef> BAKED = new HashMap<>();
+   /** How many icon sizes stay baked. Icons drawn at a changing size (animations) would otherwise pile up. */
+   private static final int MAX_BAKED = 384;
+   /** Evicted textures, freed on the next client tick (after the frame that may still draw them). */
+   private static final java.util.Deque<IdentifierRef> PENDING_RELEASE = new java.util.ArrayDeque<>();
+   /**
+    * Icon + size -> its baked texture, so drawing a known icon costs one lookup instead of a regex and a
+    * new id. Least recently drawn first; the oldest are freed once there are too many.
+    */
+   private static final Map<String, IdentifierRef> BAKED = new java.util.LinkedHashMap<>(256, 0.75F, true) {
+      @Override
+      protected boolean removeEldestEntry(Map.Entry<String, IdentifierRef> eldest) {
+         if (this.size() <= MAX_BAKED) {
+            return false;
+         }
+         IdentifierRef texture = eldest.getValue();
+         if (texture != FAILED) {
+            svgCache.remove(texture);
+            PENDING_RELEASE.add(texture);
+         }
+         return true;
+      }
+   };
    /** Stands for an icon that failed to load, so it isn't retried (and logged) every frame. */
    private static final IdentifierRef FAILED = IdentifierRef.ofVex("textures/gui/missing_svg");
 
@@ -61,6 +81,16 @@ public class SvgTexture {
       return baked;
    }
 
+   /** Frees icons that fell out of the cache. Called every client tick (from ShapeCache.tick). */
+   public static void tick() {
+      IdentifierRef id;
+      while ((id = PENDING_RELEASE.poll()) != null) {
+         if (!BAKED.containsValue(id)) {
+            Providers.vex.releaseTexture(id);
+         }
+      }
+   }
+
    /** An icon for a box of this size in menu units, baked at the screen's real resolution. */
    public static IdentifierRef getSharpSvg(IdentifierRef svgImage, int width, int height) {
       float d = Density.bake();
@@ -80,9 +110,6 @@ public class SvgTexture {
       } catch (Exception e) {
          e.printStackTrace();
          result = null;
-      }
-      if (BAKED.size() > 4096) {
-         BAKED.clear();
       }
       BAKED.put(key, result == null ? FAILED : result);
       return result;

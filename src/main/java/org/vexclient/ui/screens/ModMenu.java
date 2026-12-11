@@ -121,6 +121,8 @@ public class ModMenu extends PanelScreen {
    private static List<String> getCategories() {
       List<String> categories = new ArrayList();
       categories.add("All");
+      // Fixed order for the main categories; any others follow in the order mods use them.
+      categories.addAll(List.of("HUD", "Visuals", "Utility"));
 
       for(Mod mod : ModManager.MODS) {
          for(String tag : mod.getTags()) {
