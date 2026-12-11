@@ -62,7 +62,7 @@ public class HitboxesMod extends Mod {
    private static String lastForceState = "";
 
    public HitboxesMod() {
-      super((new ModSpec("Hitboxes", "hitboxes")).description("Customize everything about hitboxes").version("v0.1.0").tags("Utility"),
+      super((new ModSpec("Hitboxes", "hitboxes")).description("Customize everything about hitboxes").version("v0.1.0").tags("Visuals"),
          enabled.named("Enabled"),
          alwaysShow.named("Always show").description("Show hitboxes without pressing F3+B"),
          showOn.named("Show on").description("Every entity, or only the one you're aiming at"),

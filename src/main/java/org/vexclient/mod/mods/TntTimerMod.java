@@ -22,7 +22,7 @@ public class TntTimerMod extends Mod {
    private static final BoolProperty throughWalls = Property.bool(true);
 
    public TntTimerMod() {
-      super((new ModSpec("TNT Timer", "tnttimer")).description("Shows how long until lit TNT explodes").version("v0.1.0").tags("Utility"),
+      super((new ModSpec("TNT Timer", "tnttimer")).description("Shows how long until lit TNT explodes").version("v0.1.0").tags("Visuals"),
          enabled.named("Enabled"),
          decimals.named("Decimal places").description("How many digits after the decimal point"),
          showUnit.named("Show \"s\"").description("Add an \"s\" after the time"),

@@ -19,8 +19,18 @@ public class GameRendererMixin {
       at = {@At("RETURN")},
       cancellable = true
    )
-   private void onGetFov(CallbackInfoReturnable<Float> cir) {
-      cir.setReturnValue(ZoomFov.apply((Float)cir.getReturnValue()));
+   private void onGetFov(net.minecraft.client.Camera camera, float partialTick, boolean useFovSetting, CallbackInfoReturnable<Float> cir) {
+      float fov = (Float)cir.getReturnValue();
+      // The world's view (not the hand's) follows FOV Changer.
+      cir.setReturnValue(ZoomFov.apply(useFovSetting ? org.vexclient.mod.mods.FovChangerMod.apply(fov) : fov));
+   }
+
+   /** Hurt Cam: no tilt when you take damage. */
+   @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
+   private void vex$noHurtCam(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+      if (org.vexclient.mod.mods.HurtCamMod.removesShake()) {
+         ci.cancel();
+      }
    }
 
    @Redirect(

@@ -31,7 +31,18 @@ public final class MediaSession {
    private static final long IDLE_STOP_MS = 30_000L;
    private static final long DEMAND_MS = 3_000L;
    private static final LinkedBlockingQueue<String> COMMANDS = new LinkedBlockingQueue<>();
-   private static final Map<String, IdentifierRef> ART = new HashMap<>();
+   /** Album covers as textures, most recent last. Only the last few are kept; older ones are freed. */
+   private static final int MAX_ART = 6;
+   private static final java.util.LinkedHashMap<String, IdentifierRef> ART = new java.util.LinkedHashMap<>(16, 0.75F, true) {
+      @Override
+      protected boolean removeEldestEntry(Map.Entry<String, IdentifierRef> eldest) {
+         if (this.size() > MAX_ART) {
+            Providers.vex.releaseTexture(eldest.getValue());
+            return true;
+         }
+         return false;
+      }
+   };
    private static volatile Track current;
    private static volatile long lastDemand;
    /** How long after a play/pause click the button trusts the click over what the player reports. */
