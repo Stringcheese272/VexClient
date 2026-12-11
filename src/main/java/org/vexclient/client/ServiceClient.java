@@ -32,6 +32,11 @@ public class ServiceClient {
    }
 
    public static void initialize() {
+      if (OfflineMode.isEnabled()) {
+         Providers.vex.logInfo("Offline account: not connecting to the VexClient server");
+         return;
+      }
+
       Providers.vex.getClient().onClientStopping(() -> {
          stopping = true;
          ServerConnection current = connection;

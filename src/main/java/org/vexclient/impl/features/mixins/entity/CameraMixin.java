@@ -38,7 +38,7 @@ public abstract class CameraMixin {
 
    @Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
    private void vex$applyZoomFov(float partialTick, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> cir) {
-      cir.setReturnValue(org.vexclient.impl.features.render.ZoomFov.apply(cir.getReturnValue()));
+      cir.setReturnValue(org.vexclient.impl.features.render.ZoomFov.apply(org.vexclient.mod.mods.FovChangerMod.apply(cir.getReturnValue())));
    }
 
    @Unique

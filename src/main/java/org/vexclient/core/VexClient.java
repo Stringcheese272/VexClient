@@ -31,7 +31,6 @@ public class VexClient implements ModInitializer {
       Providers.refConstructor = new RefConstructorImpl();
       Providers.GLFW = new GLFWProviderImpl();
       Providers.feature = new FeatureProviderFabric(client);
-      org.vexclient.mod.mods.PvpVisualsMod.registerLowFirePack();
       org.vexclient.impl.features.CrystalOptimizer.init();
       Config.init();
       ModManager.init();
@@ -45,9 +44,12 @@ public class VexClient implements ModInitializer {
          org.vexclient.ui.resources.Fonts.tick();
          org.vexclient.ui.resources.TextBaker.tick();
          org.vexclient.impl.ui.WindowIcon.update();
+         org.vexclient.impl.features.DiscordPresence.update();
          org.vexclient.mod.mods.TotemPopsMod.update();
-         org.vexclient.mod.mods.PvpVisualsMod.update();
          org.vexclient.mod.mods.InventoryResizeMod.update();
+         org.vexclient.mod.mods.ClearGlassMod.update();
+         org.vexclient.mod.mods.ClearWaterMod.update();
+         org.vexclient.impl.features.TextureTweaks.update();
          org.vexclient.clips.Clips.tick();
          for(Mod m : ModManager.ENABLED_MODS) {
             m.tick();
