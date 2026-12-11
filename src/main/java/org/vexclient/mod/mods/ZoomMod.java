@@ -39,7 +39,7 @@ public class ZoomMod extends Mod {
    private static float currentCurved = 0.0F;
 
    public ZoomMod() {
-      super((new ModSpec("Zoom", "zoom")).description("Zoom in for a closer view").tags("Utility").version("v0.3.0"),
+      super((new ModSpec("Zoom", "zoom")).description("Zoom in for a closer view").tags("Visuals").version("v0.3.0"),
          enabled.named("Enabled"),
          toggle.named("Toggle zoom").description("Press the key once instead of holding it"),
          zoomKey.named("Zoom Keybinding").description("The key that zooms in"),

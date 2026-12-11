@@ -20,12 +20,12 @@ public class ImageTexture extends Element {
          MinecraftClientRef client = Providers.vex.getClient();
          int renderWidth = this.width * client.getWindow().getFramebufferWidth() / client.getWindow().getWindowWidth();
          int renderHeight = this.height * client.getWindow().getFramebufferHeight() / client.getWindow().getWindowHeight();
+         // Looked up every frame (cheap): the baked texture may be freed and re-baked later.
          IdentifierRef pngId = SvgTexture.getSvg(this.sprite, renderWidth * 2, renderHeight * 2);
-         if (pngId == null) {
-            System.err.println("Failed to render SVG: " + String.valueOf(this.sprite));
-            return;
+         if (pngId != null) {
+            renderScope.drawTexture(pngId, 0, 0, 0.0F, 0.0F, this.width, this.height);
          }
-         this.sprite = pngId;
+         return;
       }
 
       renderScope.drawTexture(this.sprite, 0, 0, 0.0F, 0.0F, this.width, this.height);

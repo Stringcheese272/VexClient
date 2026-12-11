@@ -14,5 +14,8 @@ public abstract class BlockHighlightFillMixin {
    @Inject(method = "emitGizmos", at = @At("HEAD"))
    private void vex$blockFill(Frustum frustum, double camX, double camY, double camZ, float partialTick, CallbackInfo ci) {
       BlockHighlightMod.emitFill();
+      org.vexclient.mod.mods.LightOverlayMod.emit();
+      org.vexclient.mod.mods.HeightOverlayMod.emit();
+      org.vexclient.mod.mods.WaypointsMod.emit();
    }
 }
