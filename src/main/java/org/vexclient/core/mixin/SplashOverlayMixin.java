@@ -59,6 +59,10 @@ public abstract class SplashOverlayMixin {
       float fadeOutProgress = this.fadeOutStart > -1L ? (float)(currentTime - this.fadeOutStart) / 1000.0F : -1.0F;
       int alpha = fadeOutProgress >= 0.0F ? Mth.ceil((1.0F - Mth.clamp(fadeOutProgress - 1.0F, 0.0F, 1.0F)) * 255.0F) : 255;
       float reloadProgress = this.fadeInStart > -1L ? (float)(currentTime - this.fadeInStart) / 500.0F : -1.0F;
+      // Drawing must never stop the reload from finishing: mods that draw this overlay somewhere else
+      // (RRLS shows it small in game) hand over a half-set-up context, and an exception here used to skip
+      // removing the overlay, so resource packs never finished switching on or off.
+      try {
       RenderScope scope = new RenderScopeImpl(context);
       if (fadeOutProgress >= 1.0F) {
          this.renderCurrentScreen(context, mouseX, mouseY, delta);
@@ -74,10 +78,13 @@ public abstract class SplashOverlayMixin {
          scope.drawTexture(Textures.SPLASH, 0, 0, 0.0F, 0.0F, screenWidth, screenHeight, Theme.withAlpha(alpha, -1));
       }
 
-      float u = this.reload.getActualProgress();
-      this.currentProgress = Mth.clamp(this.currentProgress * 0.95F + u * 0.050000012F, 0.0F, 1.0F);
       this.drawLogo(scope, screenWidth, screenHeight, alpha);
       this.renderProgressBar(scope, context, screenWidth, screenHeight, alpha);
+      } catch (Throwable ignored) {
+      }
+
+      float u = this.reload.getActualProgress();
+      this.currentProgress = Mth.clamp(this.currentProgress * 0.95F + u * 0.050000012F, 0.0F, 1.0F);
       if (fadeOutProgress >= 2.0F) {
          Screens.clearOverlay();
       }

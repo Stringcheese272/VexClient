@@ -189,6 +189,16 @@ public class ServiceClient {
       // New cosmetics were put on the website: fetch them now rather than at the next launch.
       c.onNotification("cosmetics", data -> org.vexclient.impl.cosmetics.CosmeticAssets.changed());
 
+      // Coins, locker or outfit changed somewhere else (the launcher, the store, another game): the "player"
+      // notification already put the new outfit on; show it to players nearby and reload an open cosmetics screen.
+      c.onNotification("locker", data -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
+         org.vexclient.ui.screens.CosmeticsScreen.announce();
+         if (net.minecraft.client.Minecraft.getInstance().screen instanceof org.vexclient.impl.ui.VexScreenFabric open
+               && open.screen instanceof org.vexclient.ui.screens.CosmeticsScreen locker) {
+            locker.reloadFromServer();
+         }
+      }));
+
       if (stopping) {
          c.close();
          return ConnectResult.GIVE_UP;
