@@ -326,6 +326,12 @@ public class CosmeticsScreen extends PanelScreen {
       return item;
    }
 
+   /** The server says this player's coins, locker or outfit changed somewhere else (the launcher, the store). */
+   public void reloadFromServer() {
+      this.keepScroll();
+      this.load();
+   }
+
    private void load() {
       if (busy) {
          return;
@@ -425,7 +431,7 @@ public class CosmeticsScreen extends PanelScreen {
    }
 
    /** Tells players nearby, so they see the change now instead of at their next check. */
-   private static void announce() {
+   public static void announce() {
       Minecraft mc = Minecraft.getInstance();
       if (mc.level == null) {
          return;
