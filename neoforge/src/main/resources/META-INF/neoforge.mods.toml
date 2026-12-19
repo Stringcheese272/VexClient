@@ -1,0 +1,32 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "vexclient"
+version = "${version}"
+displayName = "VexClient"
+authors = "VexClient"
+description = "VexClient - a Minecraft client"
+logoFile = "assets/vexclient/icon.png"
+
+[[mixins]]
+config = "vexclient.mixins.json"
+[[mixins]]
+config = "features.mixins.json"
+[[mixins]]
+config = "impl.mixins.json"
+
+[[dependencies.vexclient]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.vexclient]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${mc}]"
+ordering = "NONE"
+side = "CLIENT"

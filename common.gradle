@@ -1,0 +1,82 @@
+// Applied by each loader project (fabric/, neoforge/, forge/).
+//
+// -Pmc picks the Minecraft version: versions/<mc>/version.properties holds its settings, a class in
+// versions/<mc>/java replaces the shared one at the same path, and "rewrite.N=from=>to" lines rename
+// things that moved in that Minecraft version (applied to the shared code as it's compiled).
+def mc = rootProject.mc
+def versionDir = rootProject.file("versions/${mc}")
+if (!versionDir.isDirectory()) {
+    throw new GradleException("Unknown Minecraft version '${mc}'. Choose one of: " + rootProject.file('versions').list().sort().join(', '))
+}
+def versionProps = new Properties()
+new File(versionDir, 'version.properties').withInputStream { versionProps.load(it) }
+ext.versionProps = versionProps
+
+version = "${rootProject.mod_base_version}+${mc}"
+group = 'org.vexclient'
+base { archivesName = 'vexclient' }
+layout.buildDirectory = file("build/${mc}")
+
+def relFiles = { File dir -> dir.isDirectory() ? fileTree(dir).files.collect { dir.toPath().relativize(it.toPath()).toString().replace('\\', '/') } : [] }
+def rewrites = versionProps.findAll { it.key.toString().startsWith('rewrite.') }
+    .sort { it.key.toString().substring(8) as int }
+    .collect { it.value.toString().split('=>', 2) as List }
+
+def versionJava = new File(versionDir, 'java')
+def prepared = layout.buildDirectory.dir('shared-java')
+def prepareSharedJava = tasks.register('prepareSharedJava', Sync) {
+    from(rootProject.file('common/src/main/java')) { exclude relFiles(versionJava) }
+    into prepared
+    inputs.property('rewrites', rewrites.collect { it.join('=>') })
+    filteringCharset = 'UTF-8'
+    filter { String line -> rewrites.inject(line) { l, r -> l.replace(r[0], r[1]) } }
+}
+def versionResources = new File(versionDir, 'resources')
+def preparedRes = layout.buildDirectory.dir('shared-resources')
+def prepareSharedResources = tasks.register('prepareSharedResources', Sync) {
+    from(rootProject.file('common/src/main/resources')) { exclude relFiles(versionResources) }
+    if (versionResources.isDirectory()) {
+        from(versionResources)
+    }
+    into preparedRes
+}
+sourceSets.main.java.srcDirs = [prepared, versionJava, file('src/main/java')]
+sourceSets.main.resources.srcDirs = [preparedRes, file('src/main/resources')]
+tasks.named('compileJava') { dependsOn prepareSharedJava }
+tasks.named('processResources') { dependsOn prepareSharedResources }
+tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn prepareSharedJava, prepareSharedResources }
+
+def bundled = rootProject.file('common/src/main/resources/META-INF/jars')
+ext.vexBundled = bundled
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+    options.compilerArgs += ['-Xmaxerrs', '1000']
+}
+
+dependencies {
+    compileOnly fileTree(dir: bundled, include: '*.jar')
+}
+
+// After a build, the jar goes to ../jars: vexclient-<v>+<mc>.jar for Fabric (and Quilt), ...-neoforge.jar, ...-forge.jar.
+ext.copyToJars = { jarTask, suffix ->
+    def jarsDir = rootProject.file('../jars')
+    def task = tasks.register('copyToJars') {
+        dependsOn jarTask
+        onlyIf { jarsDir.isDirectory() }
+        doLast {
+            def built = jarTask.get().archiveFile.get().asFile
+            def name = "vexclient-${project.version}${suffix}.jar"
+            def mcTail = "+${mc}${suffix}.jar"
+            jarsDir.listFiles().findAll { it.name.startsWith('vexclient-') && it.name.endsWith(mcTail) && it.name != name }.each { it.delete() }
+            java.nio.file.Files.copy(built.toPath(), new File(jarsDir, name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            println "Copied ${name} to ${jarsDir}"
+        }
+    }
+    tasks.named('build') { finalizedBy task }
+}

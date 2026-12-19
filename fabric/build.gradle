@@ -1,0 +1,22 @@
+plugins {
+    id 'net.fabricmc.fabric-loom'
+}
+apply from: rootProject.file('common.gradle')
+
+// Minecraft 26.x is unobfuscated: the code uses Mojang's real names, so no mappings are needed.
+dependencies {
+    minecraft "com.mojang:minecraft:${versionProps.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${versionProps.fabric_api_version}"
+    // The bundled libraries on the classpath for runClient only; the released jar already has them.
+    localRuntime fileTree(dir: vexBundled, include: '*.jar')
+}
+
+processResources {
+    def props = [version: project.version, mc_range: versionProps.mc_range]
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
+    exclude 'META-INF/jarjar/**'
+}
+
+copyToJars(tasks.named('jar'), '')

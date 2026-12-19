@@ -1,0 +1,81 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle'
+}
+apply from: rootProject.file("common.gradle")
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
+        }
+        register('client')
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+// Forge ships MixinExtras from 1.21.10 on; older versions set bundle_mixinextras=true and VexClient carries it.
+def bundleMixinExtras = (rootProject.findProperty('bundle_mixinextras') ?: 'false') == 'true'
+def mixinExtrasVersion = '0.5.3'
+configurations {
+    vexNested
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${versionProps.forge_version}")
+    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.5'
+    if (bundleMixinExtras) {
+        compileOnly "io.github.llamalad7:mixinextras-common:${mixinExtrasVersion}"
+        annotationProcessor "io.github.llamalad7:mixinextras-common:${mixinExtrasVersion}"
+        vexNested("io.github.llamalad7:mixinextras-forge:${mixinExtrasVersion}") { transitive = false }
+    }
+}
+
+processResources {
+    // forge_major: 1.21.11-61.2.6 -> 61, the lowest Forge this jar asks for.
+    def props = [version: project.version, mc: versionProps.minecraft_version, forge_major: versionProps.forge_version.split('-')[1].split('\\.')[0]]
+    inputs.properties props
+    filesMatching('META-INF/mods.toml') { expand props }
+}
+
+// Minecraft 1.21.10 and older ship Jackson themselves, and Forge refuses two copies of one module:
+// those versions set bundle_jackson=false and use the game's.
+def bundleJackson = (rootProject.findProperty('bundle_jackson') ?: 'true') == 'true'
+processResources {
+    if (!bundleJackson) {
+        exclude 'META-INF/jars/jackson-*'
+    }
+    if (bundleMixinExtras) {
+        from(configurations.vexNested) { into 'META-INF/jars' }
+    }
+    doLast {
+        def meta = new File(destinationDir, 'META-INF/jarjar/metadata.json')
+        if (meta.exists() && (!bundleJackson || bundleMixinExtras)) {
+            def json = new groovy.json.JsonSlurper().parse(meta)
+            if (!bundleJackson) {
+                json.jars = json.jars.findAll { !it.identifier.group.startsWith('com.fasterxml.jackson') }
+            }
+            if (bundleMixinExtras) {
+                json.jars << [identifier: [group: 'io.github.llamalad7', artifact: 'mixinextras-forge'],
+                              version: [range: "[${mixinExtrasVersion},)", artifactVersion: mixinExtrasVersion],
+                              path: "META-INF/jars/mixinextras-forge-${mixinExtrasVersion}.jar", isObfuscated: false]
+            }
+            meta.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json))
+        }
+    }
+}
+
+jar {
+    archiveClassifier = 'forge'
+    manifest {
+        attributes('MixinConfigs': 'vexclient.mixins.json,features.mixins.json,impl.mixins.json')
+    }
+}
+
+copyToJars(tasks.named('jar'), '-forge')
