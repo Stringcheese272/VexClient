@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.minecraftforge.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+rootProject.name = 'vexclient'
+
+// VexClient for Minecraft 1.21.9: the shared code is in common/, and each loader folder builds it
+// with that loader's entry point and metadata. Build one with: gradlew :fabric:build (or neoforge, forge),
+// or all of them with: gradlew build
+include 'fabric', 'neoforge', 'forge'

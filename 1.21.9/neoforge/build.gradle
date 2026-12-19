@@ -1,0 +1,4 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+apply from: rootProject.file("${rootProject.vex_root}/neoforge/loader.gradle")

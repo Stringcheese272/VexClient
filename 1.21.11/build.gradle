@@ -1,0 +1,6 @@
+// Each loader's Gradle plugin is loaded once here, so the loader projects don't clash.
+plugins {
+    id 'fabric-loom' version '1.17.21' apply false
+    id 'net.neoforged.moddev' version '2.0.151' apply false
+    id 'net.minecraftforge.gradle' version '[7.0.3,8)' apply false
+}

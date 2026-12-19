@@ -1,0 +1,4 @@
+plugins {
+    id 'fabric-loom'
+}
+apply from: rootProject.file("${rootProject.vex_root}/fabric/loader.gradle")

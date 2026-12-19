@@ -2,7 +2,7 @@
 
 A clean, fast client mod for Minecraft with 80+ built-in modules: a HUD you arrange yourself, PvP tools, custom skies, a music widget, themes, fonts and shareable setting profiles. Runs on **Fabric, Quilt, NeoForge and Forge**.
 
-**This branch: Minecraft 1.21.11**
+**This branch: Minecraft 1.21.9**
 
 | Branch | Minecraft | Java |
 |---|---|---|
@@ -33,13 +33,15 @@ Press **Right Shift** in game to open the menu.
 
 Requires Java 21. The shared code is in `common/`; `fabric/`, `neoforge/` and `forge/` each add that loader's entry point and metadata.
 
+This branch holds `1.21.11/` (the shared code), `1.21.10/` and `1.21.9/`. Each older version only keeps the files that differ, plus `version.properties`, whose `rewrite.N` lines rename things that changed between Minecraft versions. Build from the `1.21.9` folder:
+
 ```
-git clone -b 1.21.11 https://github.com/Stringcheese272/VexClient.git
-cd VexClient
+git clone -b 1.21.9 https://github.com/Stringcheese272/VexClient.git
+cd VexClient/1.21.9
 ./gradlew build
 ```
 
-Jars: `fabric/build/libs/` (Fabric and Quilt), `neoforge/build/libs/` and `forge/build/libs/`. Build one loader with `./gradlew :forge:build` (or `:fabric`, `:neoforge`).
+Jars: `1.21.9/fabric/build/libs/` (Fabric and Quilt), `1.21.9/neoforge/build/libs/` and `1.21.9/forge/build/libs/`. Build one loader with `./gradlew :forge:build` (or `:fabric`, `:neoforge`).
 
 ## What's inside
 
