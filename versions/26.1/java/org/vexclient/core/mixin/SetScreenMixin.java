@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class SetScreenMixin {
    @ModifyVariable(
       method = {"setScreen"},
-      at = {@At("HEAD")},
+      at = @At("HEAD"),
       argsOnly = true
    )
    private Screen replaceTitleScreen(Screen screen) {
