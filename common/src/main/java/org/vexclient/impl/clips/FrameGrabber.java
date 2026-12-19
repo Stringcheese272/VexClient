@@ -1,0 +1,136 @@
+package org.vexclient.impl.clips;
+
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.textures.TextureFormat;
+import java.util.OptionalInt;
+import net.minecraft.client.renderer.RenderPipelines;
+import org.vexclient.clips.ReplayBuffer;
+
+/**
+ * Copies each finished frame off the graphics card for the instant replay without waiting: a few
+ * buffers take turns, and each one is read when the card says it's ready. When the clip is smaller
+ * than the window, the card first scales the frame down (as Minecraft's own Tracy frame capture
+ * does), so only the pixels that end up in the clip are copied, which keeps the game fast.
+ */
+public final class FrameGrabber {
+   private static final int SLOTS = 3;
+   /** MAP_READ | COPY_DST, as Minecraft's screenshot buffer uses. */
+   private static final int USAGE = 9;
+   /** COPY_SRC | RENDER_ATTACHMENT, for the scaled-down frame. */
+   private static final int TEXTURE_USAGE = 10;
+   private static final GpuBuffer[] buffers = new GpuBuffer[SLOTS];
+   private static final boolean[] busy = new boolean[SLOTS];
+   private static int bufferWidth;
+   private static int bufferHeight;
+   private static GpuTexture scaled;
+   private static GpuTextureView scaledView;
+
+   private FrameGrabber() {
+   }
+
+   /** Called on the render thread once a frame, after the whole frame (with the HUD) is drawn. */
+   public static void frameDone() {
+      if (net.minecraft.client.Minecraft.getInstance().getOverlay() != null) {
+         // Still loading: the shaders used to scale the frame may not exist yet.
+         return;
+      }
+      RenderTarget target = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
+      GpuTexture texture = target.getColorTexture();
+      if (texture == null) {
+         return;
+      }
+      int width = texture.getWidth(0);
+      int height = texture.getHeight(0);
+      if (!ReplayBuffer.wantsFrame(width, height)) {
+         if (!ReplayBuffer.active()) {
+            release();
+         }
+         return;
+      }
+      ReplayBuffer.Session session = ReplayBuffer.session();
+      if (session == null) {
+         return;
+      }
+      int outWidth = session.outWidth;
+      int outHeight = session.outHeight;
+      boolean scale = outWidth != width || outHeight != height;
+      if (!scale && texture.getFormat().pixelSize() != 4) {
+         return;
+      }
+      if (outWidth != bufferWidth || outHeight != bufferHeight) {
+         release();
+         bufferWidth = outWidth;
+         bufferHeight = outHeight;
+      }
+      int slot = -1;
+      for (int i = 0; i < SLOTS; ++i) {
+         if (!busy[i]) {
+            slot = i;
+            break;
+         }
+      }
+      if (slot < 0) {
+         return;
+      }
+      GpuDevice device = RenderSystem.getDevice();
+      if (buffers[slot] == null) {
+         buffers[slot] = device.createBuffer(() -> "VexClient replay frame", USAGE, (long)outWidth * outHeight * 4L);
+      }
+      GpuTexture source = texture;
+      if (scale) {
+         if (scaled == null) {
+            scaled = device.createTexture("VexClient replay frame", TEXTURE_USAGE, TextureFormat.RGBA8, outWidth, outHeight, 1, 1);
+            scaledView = device.createTextureView(scaled);
+         }
+         try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "VexClient replay scale", scaledView, OptionalInt.empty())) {
+            pass.setPipeline(RenderPipelines.TRACY_BLIT);
+            org.vexclient.compat.Tex.bindSmooth(pass, "InSampler", target.getColorTextureView());
+            pass.draw(0, 3);
+         }
+         source = scaled;
+      }
+      GpuBuffer buffer = buffers[slot];
+      int used = slot;
+      busy[used] = true;
+      long time = System.nanoTime();
+      CommandEncoder encoder = device.createCommandEncoder();
+      encoder.copyTextureToBuffer(source, buffer, 0L, () -> {
+         try (GpuBuffer.MappedView view = encoder.mapBuffer(buffer, true, false)) {
+            ReplayBuffer.frameReady(view.data(), outWidth, outHeight, time);
+         } finally {
+            busy[used] = false;
+            if (buffers[used] != buffer) {
+               // The clip size changed while this one was in flight; it's no longer needed.
+               buffer.close();
+            }
+         }
+      }, 0);
+   }
+
+   private static void release() {
+      for (int i = 0; i < SLOTS; ++i) {
+         if (buffers[i] != null && !busy[i]) {
+            buffers[i].close();
+         }
+         buffers[i] = null;
+      }
+      if (scaledView != null) {
+         scaledView.close();
+         scaledView = null;
+      }
+      if (scaled != null) {
+         scaled.close();
+         scaled = null;
+      }
+      bufferWidth = 0;
+      bufferHeight = 0;
+   }
+}

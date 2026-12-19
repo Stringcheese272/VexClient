@@ -1,0 +1,38 @@
+// The neoforge build, shared by every Minecraft version folder (each one's neoforge/build.gradle applies it).
+apply from: rootProject.file("${rootProject.vex_root}/common.gradle")
+
+repositories {
+    mavenCentral()
+}
+
+neoForge {
+    version = rootProject.neoforge_version
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run')
+        }
+    }
+    mods {
+        vexclient {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    runtimeOnly fileTree(dir: vexBundled, include: '*.jar')
+}
+
+processResources {
+    def props = [version: project.version, mc: rootProject.minecraft_version, neoforge: rootProject.neoforge_version.split('\\.').take(2).join('.')]
+    // neoforge: 21.11.48 -> 21.11, so any NeoForge for this Minecraft version works.
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+jar {
+    archiveClassifier = 'neoforge'
+}
+
+copyToJars(tasks.named('jar'), '-neoforge')

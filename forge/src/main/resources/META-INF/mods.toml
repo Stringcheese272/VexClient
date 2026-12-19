@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "[${forge_major},)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "vexclient"
+version = "${version}"
+displayName = "VexClient"
+authors = "VexClient"
+description = "VexClient - a Minecraft client"
+logoFile = "assets/vexclient/icon.png"
+
+[[dependencies.vexclient]]
+modId = "forge"
+mandatory = true
+versionRange = "[${forge_major},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.vexclient]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[${mc}]"
+ordering = "NONE"
+side = "CLIENT"

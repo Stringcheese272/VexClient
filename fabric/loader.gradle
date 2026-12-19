@@ -1,0 +1,25 @@
+// The fabric build, shared by every Minecraft version folder (each one's fabric/build.gradle applies it).
+apply from: rootProject.file("${rootProject.vex_root}/common.gradle")
+
+repositories {
+    mavenCentral()
+}
+
+// The code uses Mojang's names; Loom remaps the built jar to intermediary for Fabric (and Quilt).
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+    localRuntime fileTree(dir: vexBundled, include: '*.jar')
+}
+
+processResources {
+    def props = [version: project.version, mc: rootProject.minecraft_version]
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
+    // The NeoForge/Forge nested-jar list isn't used by Fabric (fabric.mod.json lists the jars).
+    exclude 'META-INF/jarjar/**'
+}
+
+copyToJars(tasks.named('remapJar'), '')

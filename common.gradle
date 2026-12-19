@@ -1,0 +1,91 @@
+// Applied by every loader project (fabric/, neoforge/, forge/) of every Minecraft version.
+//
+// 1.21.11 holds the whole mod: common/ (shared code) and each loader's folder (its entry point, platform
+// class and metadata). An older version's folder (../1.21.10, ...) holds only what differs: a
+// version.properties naming its base folder, plus files under common/ and <loader>/ that replace the
+// base's file at the same path. "rewrite.N=from=>to" lines rename things Minecraft named differently in
+// that version; they apply to all the code as it's compiled.
+def chain = []      // this version's folder first, then its base, ... ending at 1.21.11
+def rewrites = []
+def dir = rootProject.projectDir.canonicalFile
+while (dir != null) {
+    chain << dir
+    def vp = new File(dir, 'version.properties')
+    if (!vp.exists()) break
+    def p = new Properties()
+    vp.withInputStream { p.load(it) }
+    p.findAll { it.key.toString().startsWith('rewrite.') }.sort { it.key.toString().substring(8) as int }
+        .each { rewrites << (it.value.toString().split('=>', 2) as List) }
+    dir = p.base ? new File(dir, p.base.toString()).canonicalFile : null
+}
+ext.vexChain = chain
+
+def layered = { String sub ->
+    chain.collect { new File(it, sub) }.findAll { it.isDirectory() }
+}
+// Newest folder first: with duplicates excluded, a version's own file wins over its base's.
+def prepare = { String name, List<File> dirs, boolean filtered ->
+    def out = layout.buildDirectory.dir(name)
+    def task = tasks.register("prepare${name.capitalize()}", Sync) {
+        dirs.each { from(it) }
+        into out
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        if (filtered) {
+            inputs.property('rewrites', rewrites.collect { it.join('=>') })
+            filteringCharset = 'UTF-8'
+            // "re:<regex>=>to" rewrites with a regular expression, anything else is plain text.
+            filter { String line -> rewrites.inject(line) { l, r -> r[0].startsWith('re:') ? l.replaceAll(r[0].substring(3), r[1]) : l.replace(r[0], r[1]) } }
+        }
+    }
+    [out, task]
+}
+def (sharedJava, sharedJavaTask) = prepare('vexSharedJava', layered('common/src/main/java'), true)
+def (loaderJava, loaderJavaTask) = prepare('vexLoaderJava', layered("${project.name}/src/main/java"), true)
+def (sharedRes, sharedResTask) = prepare('vexSharedResources', layered('common/src/main/resources'), false)
+def (loaderRes, loaderResTask) = prepare('vexLoaderResources', layered("${project.name}/src/main/resources"), false)
+sourceSets.main.java.srcDirs = [sharedJava, loaderJava]
+sourceSets.main.resources.srcDirs = [sharedRes, loaderRes]
+tasks.named('compileJava') { dependsOn sharedJavaTask, loaderJavaTask }
+tasks.named('processResources') { dependsOn sharedResTask, loaderResTask }
+tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn sharedJavaTask, loaderJavaTask, sharedResTask, loaderResTask }
+
+def bundled = rootProject.file("${rootProject.vex_root}/common/src/main/resources/META-INF/jars")
+ext.vexBundled = bundled
+
+version = "${rootProject.mod_base_version}+${rootProject.minecraft_version}"
+group = 'org.vexclient'
+base { archivesName = 'vexclient' }
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    options.compilerArgs += ['-Xmaxerrs', '1000']
+}
+
+dependencies {
+    // Bundled libraries, shipped inside the jar from META-INF/jars
+    compileOnly fileTree(dir: bundled, include: '*.jar')
+}
+
+// After a build, the finished jar goes to the jars folder next to the version folders:
+// vexclient-<version>+<mc>.jar for Fabric (and Quilt), ...-neoforge.jar and ...-forge.jar for the others.
+ext.copyToJars = { jarTask, suffix ->
+    def jarsDir = rootProject.file('../jars')
+    def task = tasks.register('copyToJars') {
+        dependsOn jarTask
+        onlyIf { jarsDir.isDirectory() }
+        doLast {
+            def built = jarTask.get().archiveFile.get().asFile
+            def name = "vexclient-${project.version}${suffix}.jar"
+            def mcTail = "+${rootProject.minecraft_version}${suffix}.jar"
+            jarsDir.listFiles().findAll { it.name.startsWith('vexclient-') && it.name.endsWith(mcTail) && it.name != name }.each { it.delete() }
+            java.nio.file.Files.copy(built.toPath(), new File(jarsDir, name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            println "Copied ${name} to ${jarsDir}"
+        }
+    }
+    tasks.named('build') { finalizedBy task }
+}

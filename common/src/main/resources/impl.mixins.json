@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.vexclient.impl.mixins",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "IdentifierMixin",
+    "ItemStackMixin",
+    "MatrixStackMixin",
+    "MinecraftClientMixin",
+    "QuaternionfMixin",
+    "WindowMixin",
+    "TextMixin",
+    "SpriteMixin",
+    "StatusEffectMixin",
+    "FontTextureMixin",
+    "GlyphFilterMixin",
+    "TextureSamplerAccessor",
+    "BossHealthOverlayAccessor",
+    "OverlayTextureAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
