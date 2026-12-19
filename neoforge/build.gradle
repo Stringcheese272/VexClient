@@ -1,0 +1,41 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+apply from: rootProject.file('common.gradle')
+
+repositories {
+    mavenCentral()
+}
+
+neoForge {
+    version = versionProps.neoforge_version
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run')
+        }
+    }
+    mods {
+        vexclient {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    runtimeOnly fileTree(dir: vexBundled, include: '*.jar')
+}
+
+processResources {
+    // neoforge: 26.2.0.95 -> 26.2.0, so any NeoForge build for this Minecraft version works.
+    def nv = versionProps.neoforge_version.split('\\.')
+    def props = [version: project.version, mc: versionProps.minecraft_version, neoforge: nv.take(nv.length - 1).join('.')]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+jar {
+    archiveClassifier = 'neoforge'
+}
+
+copyToJars(tasks.named('jar'), '-neoforge')
