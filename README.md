@@ -12,6 +12,7 @@ A clean, fast client mod for Minecraft with 80+ built-in modules: a HUD you arra
 | [`26.1`](../../tree/26.1) | 26.1, 26.1.1, 26.1.2 (NeoForge and Forge: 26.1.2) | 25 |
 | [`26.2`](../../tree/26.2) | 26.2 | 25 |
 | [`26.3`](../../tree/26.3) | 26.3 | 25 |
+| [`26.4`](../../tree/26.4) | 26.4, 26.4.1 (no Quilt yet) | 25 |
 
 Each branch holds the full source for its Minecraft version.
 
