@@ -8,7 +8,7 @@ version = "${version}"
 displayName = "VexClient"
 authors = "VexClient"
 description = "VexClient - a Minecraft client"
-logoFile = "assets/vexclient/icon.png"
+iconFile = "assets/vexclient/icon.png"
 
 [[mixins]]
 config = "vexclient.mixins.json"
