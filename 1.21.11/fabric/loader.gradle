@@ -20,6 +20,17 @@ processResources {
     filesMatching('fabric.mod.json') { expand props }
     // The NeoForge/Forge nested-jar list isn't used by Fabric (fabric.mod.json lists the jars).
     exclude 'META-INF/jarjar/**'
+    // Minecraft 1.21.10 and older ship Jackson themselves (bundle_jackson=false). Quilt would load our copy
+    // beside the game's and crash, so those versions use the game's, as on Forge.
+    if ((rootProject.findProperty('bundle_jackson') ?: 'true') != 'true') {
+        exclude 'META-INF/jars/jackson-*'
+        doLast {
+            def mod = new File(destinationDir, 'fabric.mod.json')
+            def json = new groovy.json.JsonSlurper().parse(mod)
+            json.jars = json.jars.findAll { !it.file.contains('/jackson-') }
+            mod.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json))
+        }
+    }
 }
 
 copyToJars(tasks.named('remapJar'), '')
