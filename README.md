@@ -2,7 +2,7 @@
 
 A clean, fast client mod for Minecraft with 80+ built-in modules: a HUD you arrange yourself, PvP tools, custom skies, a music widget, themes, fonts and shareable setting profiles. Runs on **Fabric, Quilt, NeoForge and Forge**.
 
-**This branch: Minecraft 26.3**
+**This branch: Minecraft 26.4**
 
 | Branch | Minecraft | Java |
 |---|---|---|
@@ -35,14 +35,16 @@ Press **Right Shift** in game to open the menu.
 Requires Java 25. The shared code is in `common/`; `fabric/`, `neoforge/` and `forge/` each add that loader's entry point and metadata.
 
 ```
-git clone -b 26.3 https://github.com/Stringcheese272/VexClient.git
+git clone -b 26.4 https://github.com/Stringcheese272/VexClient.git
 cd VexClient
 ./gradlew build
 ```
 
-This branch is set to build 26.3 (`mc=` in `gradle.properties`). The 26.x versions share one codebase: `versions/<mc>/` holds the few files that differ, and `./gradlew build -Pmc=<version>` builds any of them (e.g. `-Pmc=26.3`).
+This branch is set to build 26.4 (`mc=` in `gradle.properties`). The 26.x versions share one codebase: `versions/<mc>/` holds the few files that differ, and `./gradlew build -Pmc=<version>` builds any of them (e.g. `-Pmc=26.4`).
 
-Jars: `fabric/build/26.3/libs/` (Fabric and Quilt), `neoforge/build/26.3/libs/` and `forge/build/26.3/libs/`. Build one loader with `./gradlew :forge:build` (or `:fabric`, `:neoforge`).
+Jars: `fabric/build/26.4/libs/` (Fabric and Quilt), `neoforge/build/26.4/libs/` and `forge/build/26.4/libs/`. Build one loader with `./gradlew :forge:build` (or `:fabric`, `:neoforge`).
+
+The default 26.4 build is made against 26.4.1. NeoForge and Forge on 26.4 itself need their own jars: `./gradlew build -Pmc=26.4 -Ppatch=26.4`.
 
 ## What's inside
 

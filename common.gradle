@@ -3,6 +3,10 @@
 // -Pmc picks the Minecraft version: versions/<mc>/version.properties holds its settings, a class in
 // versions/<mc>/java replaces the shared one at the same path, and "rewrite.N=from=>to" lines rename
 // things that moved in that Minecraft version (applied to the shared code as it's compiled).
+//
+// -Ppatch=<exact Minecraft version> builds against one patch release of that version instead, for
+// loaders that change between patch releases (NeoForge and Forge on 26.1 and 26.4): "patch.<p>.<key>"
+// lines in version.properties replace <key> for it, and the jar is named for it: vexclient-<v>+26.4.0-neoforge.jar.
 def mc = rootProject.mc
 def versionDir = rootProject.file("versions/${mc}")
 if (!versionDir.isDirectory()) {
@@ -10,12 +14,24 @@ if (!versionDir.isDirectory()) {
 }
 def versionProps = new Properties()
 new File(versionDir, 'version.properties').withInputStream { versionProps.load(it) }
+def patch = rootProject.findProperty('patch')
+def label = mc
+if (patch) {
+    def prefix = "patch.${patch}."
+    def over = versionProps.findAll { it.key.toString().startsWith(prefix) }
+    if (over.isEmpty()) {
+        throw new GradleException("versions/${mc}/version.properties has no patch.${patch}.* settings")
+    }
+    over.each { k, v -> versionProps.setProperty(k.toString().substring(prefix.length()), v.toString()) }
+    // 26.4 -> 26.4.0, so it doesn't clash with the build's own jar.
+    label = patch.count('.') == 1 ? "${patch}.0" : patch
+}
 ext.versionProps = versionProps
 
-version = "${rootProject.mod_base_version}+${mc}"
+version = "${rootProject.mod_base_version}+${label}"
 group = 'org.vexclient'
 base { archivesName = 'vexclient' }
-layout.buildDirectory = file("build/${mc}")
+layout.buildDirectory = file("build/${label}")
 
 def relFiles = { File dir -> dir.isDirectory() ? fileTree(dir).files.collect { dir.toPath().relativize(it.toPath()).toString().replace('\\', '/') } : [] }
 def rewrites = versionProps.findAll { it.key.toString().startsWith('rewrite.') }
@@ -72,7 +88,7 @@ ext.copyToJars = { jarTask, suffix ->
         doLast {
             def built = jarTask.get().archiveFile.get().asFile
             def name = "vexclient-${project.version}${suffix}.jar"
-            def mcTail = "+${mc}${suffix}.jar"
+            def mcTail = "+${label}${suffix}.jar"
             jarsDir.listFiles().findAll { it.name.startsWith('vexclient-') && it.name.endsWith(mcTail) && it.name != name }.each { it.delete() }
             java.nio.file.Files.copy(built.toPath(), new File(jarsDir, name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             println "Copied ${name} to ${jarsDir}"
